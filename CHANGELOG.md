@@ -2,6 +2,19 @@
 
 Notable changes are documented here. The project follows [Semantic Versioning](https://semver.org/) and uses English [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
 
+## [1.2.1] - 2026-12-30
+
+### Fixed
+
+- Replaced custom SHA-256 alert identities with GitHub-compatible `primaryLocationLineHash` values, eliminating `upload-sarif` inconsistent-fingerprint warnings.
+- Added deterministic fallback behavior: unavailable anchor sources leave fingerprints empty for the official upload Action to backfill.
+- Handled anchor symlink loops as unavailable fingerprint sources instead of aborting report generation.
+- Added official GitHub reference verification, CRLF/UTF-16 test vectors, and forty-seven deterministic tests with 88% branch coverage.
+
+### Security
+
+- Fingerprint sources are limited to 4 MiB and must resolve inside the repository root; symlink escapes are rejected from local hashing.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added

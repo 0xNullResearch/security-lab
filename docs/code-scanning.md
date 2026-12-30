@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Audit an authorized target
-        uses: 0xNullResearch/security-lab@v1.2.0
+        uses: 0xNullResearch/security-lab@v1.2.1
         with:
           target: https://example.com
           location: README.md
@@ -34,13 +34,15 @@ jobs:
           category: production-headers
 ```
 
-For an immutable production dependency, replace `@v1.2.0` with the full commit SHA shown in that release. Review the target and finding evidence before upload: reports contain URLs and response-header observations, never response bodies.
+For an immutable production dependency, replace `@v1.2.1` with the full commit SHA shown in that release. Review the target and finding evidence before upload: reports contain URLs and response-header observations, never response bodies.
 
 ## Alert anchors
 
 HTTP responses are not source files, but Code Scanning requires a repository location for each result. `location` supplies a repository-relative anchor such as `deploy/nginx.conf`, `README.md`, or another reviewed configuration file. The SARIF location message explicitly distinguishes this anchor from the audited URL.
 
 Absolute paths, parent traversal, Windows paths, and URLs are rejected as locations. Anchors do not claim that the repository file caused the HTTP finding.
+
+For an accessible anchor file of at most 4 MiB, the exporter computes `primaryLocationLineHash` with the same rolling-hash algorithm and UTF-16 code-unit semantics as `github/codeql-action`. If the source is missing, unreadable, oversized, contains a symlink loop, or resolves outside the repository root, the field is omitted and the official `upload-sarif` Action can populate it from the checked-out source. GitHub ignores other custom `partialFingerprints` keys.
 
 ## Action inputs
 

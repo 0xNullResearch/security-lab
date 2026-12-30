@@ -83,8 +83,12 @@ jobs:
           assert results
           assert report["status_code"] == 200
           assert any(item["ruleId"] == "content_security_policy" for item in results)
-          assert all(item.get("partialFingerprints") for item in results)
+          assert all(
+              item["partialFingerprints"]["primaryLocationLineHash"] == "48ed480d91e8742a:1"
+              for item in results
+          )
           print(f"PASS: composite action produced {len(results)} SARIF results")
+          print("PASS: fingerprints match the official GitHub reference vector")
           print("PASS: threshold exit code 1 was returned after report generation")
           PY
 

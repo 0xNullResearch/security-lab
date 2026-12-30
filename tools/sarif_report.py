@@ -3,24 +3,28 @@
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
 import os
 import tempfile
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 if TYPE_CHECKING:
     from .findings_baseline import BaselineComparison, Finding
     from .http_headers_audit import AuditResult
 
 TOOL_NAME = "0xNull HTTP Headers Audit"
-TOOL_VERSION = "1.2.0"
+TOOL_VERSION = "1.2.1"
 TOOL_INFORMATION_URI = "https://github.com/0xNullResearch/security-lab"
 RULE_HELP_URI = f"{TOOL_INFORMATION_URI}#control-coverage"
 SARIF_SCHEMA_URI = "https://json.schemastore.org/sarif-2.1.0.json"
 MAX_SARIF_BYTES = 1024 * 1024
+MAX_FINGERPRINT_SOURCE_BYTES = 4 * 1024 * 1024
+FINGERPRINT_BLOCK_SIZE = 100
+FINGERPRINT_MODULUS = 37
+FINGERPRINT_EOF = 65535
+UINT64_MASK = (1 << 64) - 1
 SARIF_LEVELS = {
     "high": "error",
     "medium": "warning",
@@ -54,17 +58,87 @@ def normalize_location(value: str) -> str:
     return quote(normalized, safe="/-._~")
 
 
-def _fingerprint(result: AuditResult, finding: Finding, location: str) -> str:
-    identity = "\n".join(
-        (
-            result.final_url,
-            finding.rule,
-            finding.title,
-            finding.evidence,
-            location,
-        )
-    )
-    return f"{hashlib.sha256(identity.encode('utf-8')).hexdigest()}:1"
+def _primary_location_line_hash(source: str, target_line: int = 1) -> str:
+    """Match the codeql-action rolling hash, including UTF-16 code-unit semantics."""
+    if target_line < 1:
+        raise ValueError("Fingerprint target line must be positive")
+    window = [0] * FINGERPRINT_BLOCK_SIZE
+    line_numbers = [-1] * FINGERPRINT_BLOCK_SIZE
+    hash_counts: dict[str, int] = {}
+    first_mod = pow(FINGERPRINT_MODULUS, FINGERPRINT_BLOCK_SIZE, 1 << 64)
+    hash_raw = 0
+    index = 0
+    line_number = 0
+    line_start = True
+    previous_cr = False
+    matched: str | None = None
+
+    def output_hash() -> None:
+        nonlocal matched
+        hash_value = f"{hash_raw:x}"
+        occurrence = hash_counts.get(hash_value, 0) + 1
+        hash_counts[hash_value] = occurrence
+        if line_numbers[index] == target_line:
+            matched = f"{hash_value}:{occurrence}"
+        line_numbers[index] = -1
+
+    def update_hash(current: int) -> None:
+        nonlocal hash_raw, index
+        begin = window[index]
+        window[index] = current
+        hash_raw = (FINGERPRINT_MODULUS * hash_raw + current - first_mod * begin) & UINT64_MASK
+        index = (index + 1) % FINGERPRINT_BLOCK_SIZE
+
+    def process_character(current: int) -> None:
+        nonlocal line_number, line_start, previous_cr
+        if current in {9, 32} or (previous_cr and current == 10):
+            previous_cr = False
+            return
+        if current == 13:
+            current = 10
+            previous_cr = True
+        else:
+            previous_cr = False
+        if line_numbers[index] != -1:
+            output_hash()
+        if line_start:
+            line_start = False
+            line_number += 1
+            line_numbers[index] = line_number
+        if current == 10:
+            line_start = True
+        update_hash(current)
+
+    encoded = source.encode("utf-16-le")
+    for offset in range(0, len(encoded), 2):
+        process_character(encoded[offset] | (encoded[offset + 1] << 8))
+    process_character(FINGERPRINT_EOF)
+    for _ in range(FINGERPRINT_BLOCK_SIZE):
+        if line_numbers[index] != -1:
+            output_hash()
+        update_hash(0)
+    if matched is None:
+        raise SarifError("SARIF fingerprint source does not contain the requested line")
+    return matched
+
+
+def _source_fingerprint(location: str, source_root: str | Path) -> str | None:
+    """Hash a bounded in-repository source, or let upload-sarif backfill it."""
+    try:
+        root = Path(source_root).resolve(strict=True)
+        source_path = (root / unquote(location)).resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    if not source_path.is_relative_to(root) or not source_path.is_file():
+        return None
+    try:
+        with source_path.open("rb") as handle:
+            data = handle.read(MAX_FINGERPRINT_SOURCE_BYTES + 1)
+    except OSError:
+        return None
+    if len(data) > MAX_FINGERPRINT_SOURCE_BYTES:
+        return None
+    return _primary_location_line_hash(data.decode("utf-8", errors="replace"))
 
 
 def _rule(finding: Finding) -> dict[str, Any]:
@@ -94,9 +168,11 @@ def build_sarif(
     *,
     location: str,
     comparison: BaselineComparison | None = None,
+    source_root: str | Path = ".",
 ) -> dict[str, Any]:
     """Convert one completed audit into a single-run SARIF document."""
     artifact_uri = normalize_location(location)
+    fingerprint = _source_fingerprint(artifact_uri, source_root)
     unique_findings = {finding.rule: finding for finding in result.findings}
     rules = [_rule(unique_findings[rule]) for rule in sorted(unique_findings)]
     rule_indexes = {rule["id"]: index for index, rule in enumerate(rules)}
@@ -127,9 +203,11 @@ def build_sarif(
                         },
                     }
                 ],
-                "partialFingerprints": {
-                    "primaryLocationLineHash": _fingerprint(result, finding, artifact_uri)
-                },
+                **(
+                    {"partialFingerprints": {"primaryLocationLineHash": fingerprint}}
+                    if fingerprint is not None
+                    else {}
+                ),
                 "properties": {
                     "target": result.target,
                     "finalUrl": result.final_url,
@@ -173,6 +251,7 @@ def save_sarif(
     *,
     location: str,
     comparison: BaselineComparison | None = None,
+    source_root: str | Path = ".",
 ) -> None:
     """Write a bounded SARIF document atomically without replacing a symlink."""
     sarif_path = Path(path)
@@ -180,7 +259,12 @@ def save_sarif(
         raise SarifError("Refusing to replace a symbolic-link SARIF report")
     if not sarif_path.parent.is_dir():
         raise SarifError(f"SARIF directory does not exist: {sarif_path.parent}")
-    payload = build_sarif(result, location=location, comparison=comparison)
+    payload = build_sarif(
+        result,
+        location=location,
+        comparison=comparison,
+        source_root=source_root,
+    )
     serialized = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
     if len(serialized) > MAX_SARIF_BYTES:
         raise SarifError(f"SARIF output exceeds the {MAX_SARIF_BYTES}-byte limit")
