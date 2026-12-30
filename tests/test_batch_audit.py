@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import threading
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import jsonschema
@@ -17,6 +17,16 @@ from tools.batch_audit import (
     load_targets,
     main,
 )
+
+
+class BrokenHTTPHandler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802 - stdlib callback name
+        self.wfile.write(b"NOT HTTP\r\n\r\n")
+        self.wfile.flush()
+        self.close_connection = True
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
 
 
 @pytest.fixture(scope="module")
@@ -405,3 +415,34 @@ def test_symlinked_parent_aliases_cannot_hide_baseline_read_write_collision(tmp_
 
     with pytest.raises(BatchError, match="writes the baseline read by"):
         load_targets(config)
+
+
+def test_http_protocol_failure_is_isolated_from_successful_targets(
+    demo_url: str, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), BrokenHTTPHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address
+    config = tmp_path / "targets.json"
+    write_config(
+        config,
+        [
+            {"name": "working", "url": f"{demo_url}/secure"},
+            {"name": "broken-protocol", "url": f"http://{host}:{port}"},
+        ],
+    )
+    try:
+        exit_code = main([str(config), "--allow-private", "--json"])
+        payload = json.loads(capsys.readouterr().out)
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+    assert exit_code == 2
+    assert payload["summary"]["completed"] == 1
+    assert payload["summary"]["failed"] == 1
+    assert payload["targets"][0]["status"] == "completed"
+    assert payload["targets"][1]["status"] == "error"
+    assert payload["targets"][1]["error"].startswith("Request failed:")

@@ -12,6 +12,7 @@ else:
     from findings_baseline import SEVERITY_ORDER, Finding, Severity
 
 ONE_YEAR_SECONDS = 31_536_000
+CSP_NONCE_OR_HASH = re.compile(r"'(?:nonce|sha256|sha384|sha512)-[A-Za-z0-9+/_-]+={0,2}'\Z")
 
 
 def _missing_header(name: str, severity: Severity, remediation: str) -> Finding:
@@ -76,8 +77,7 @@ def _evaluate_csp(headers: object) -> tuple[list[Finding], bool]:
                 inline_source = "default-src"
             inline_values = policy.get(inline_source, [])
             has_nonce_or_hash = any(
-                value.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
-                or value == "'strict-dynamic'"
+                value == "'strict-dynamic'" or CSP_NONCE_OR_HASH.fullmatch(value)
                 for value in inline_values
             )
             if "'unsafe-inline'" in inline_values and not has_nonce_or_hash:
@@ -128,9 +128,11 @@ def _evaluate_hsts(url_scheme: str, headers: object) -> list[Finding]:
         ]
 
     directives = [item.strip().lower() for item in value.split(";")]
-    max_age_values = [
-        item.split("=", 1)[1].strip() for item in directives if item.startswith("max-age=")
-    ]
+    max_age_values = []
+    for directive in directives:
+        name, separator, directive_value = directive.partition("=")
+        if separator and name.strip() == "max-age":
+            max_age_values.append(directive_value.strip())
     raw_max_age = max_age_values[0] if len(max_age_values) == 1 else ""
     if len(raw_max_age) >= 2 and raw_max_age.startswith('"') and raw_max_age.endswith('"'):
         raw_max_age = re.sub(r"\\(.)", r"\1", raw_max_age[1:-1])

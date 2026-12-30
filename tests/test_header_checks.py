@@ -44,6 +44,8 @@ def test_hardened_https_response_has_no_security_findings() -> None:
     [
         ("max-age=31536000", "no-finding"),
         ('max-age="31536000"', "no-finding"),
+        ("max-age = 31536000", "no-finding"),
+        ("max-age\t=\t31536000", "no-finding"),
         ('max-age="31536000', "hsts_invalid"),
         ("max-age=3600", "hsts_max_age"),
         ("max-age=0", "hsts_disabled"),
@@ -86,11 +88,25 @@ def test_csp_nonce_makes_unsafe_inline_inert_for_modern_browsers() -> None:
     headers = make_headers(**HARDENED_HEADERS)
     headers.replace_header(
         "Content-Security-Policy",
-        HARDENED_HEADERS["Content-Security-Policy"]
-        + "; script-src 'self' 'unsafe-inline' 'nonce-test'",
+        HARDENED_HEADERS["Content-Security-Policy"].replace(
+            "script-src 'self'", "script-src 'self' 'unsafe-inline' 'nonce-test'"
+        ),
     )
 
     assert "csp_unsafe_inline" not in rules(headers)
+
+
+@pytest.mark.parametrize("expression", ["'nonce-'", "'sha256-'", "'nonce-***'"])
+def test_invalid_nonce_or_hash_does_not_hide_unsafe_inline(expression: str) -> None:
+    headers = make_headers(**HARDENED_HEADERS)
+    headers.replace_header(
+        "Content-Security-Policy",
+        HARDENED_HEADERS["Content-Security-Policy"].replace(
+            "script-src 'self'", f"script-src 'self' 'unsafe-inline' {expression}"
+        ),
+    )
+
+    assert "csp_unsafe_inline" in rules(headers)
 
 
 def test_duplicate_csp_directive_cannot_hide_unsafe_inline() -> None:

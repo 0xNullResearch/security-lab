@@ -9,6 +9,7 @@ import json
 import socket
 import sys
 from dataclasses import asdict, dataclass
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -138,7 +139,7 @@ def audit(url: str, *, timeout: float = 10.0, allow_private: bool = False) -> Au
         status_code = exc.code
         headers = exc.headers
         exc.close()
-    except (URLError, TimeoutError, OSError) as exc:
+    except (URLError, TimeoutError, OSError, HTTPException) as exc:
         reason = getattr(exc, "reason", type(exc).__name__)
         raise AuditError(f"Request failed: {reason}") from exc
 
