@@ -5,6 +5,7 @@
 Small, reproducible security tools and notes from **0xNull**. Built for learning, defensive review, and explicitly authorized labs.
 
 [![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-1267ed)](CHANGELOG.md)
+[![CI](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml)
 [![Tests: 13 passed](https://img.shields.io/badge/Local_tests-13_passed-1267ed)](#development)
 [![Coverage: 83% branch](https://img.shields.io/badge/Branch_coverage-83%25-1267ed)](#development)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-050e20?logo=python&logoColor=7fb3ff)](https://www.python.org/)
