@@ -4,10 +4,10 @@
 
 Small, reproducible security tools and notes from **0xNull**. Built for learning, defensive review, and explicitly authorized labs.
 
-[![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-1267ed)](CHANGELOG.md)
+[![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-1267ed)](CHANGELOG.md)
 [![CI](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml)
-[![Tests: 13 passed](https://img.shields.io/badge/Local_tests-13_passed-1267ed)](#development)
-[![Coverage: 83% branch](https://img.shields.io/badge/Branch_coverage-83%25-1267ed)](#development)
+[![Tests: 26 passed](https://img.shields.io/badge/Local_tests-26_passed-1267ed)](#development)
+[![Coverage: 87% branch](https://img.shields.io/badge/Branch_coverage-87%25-1267ed)](#development)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-050e20?logo=python&logoColor=7fb3ff)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1267ed)](#contributing-and-license)
 
@@ -15,11 +15,12 @@ Small, reproducible security tools and notes from **0xNull**. Built for learning
 
 | Path | Contents | Verification |
 | :--- | :--- | :--- |
-| [`tools/http_headers_audit.py`](tools/http_headers_audit.py) | Passive HTTP security-header and cookie-attribute review | 13 local unit tests plus a real HTTP smoke test |
+| [`tools/http_headers_audit.py`](tools/http_headers_audit.py) | Passive HTTP security-header and cookie-attribute review | Unit and CLI integration tests plus a real HTTP smoke test |
+| [`tools/findings_baseline.py`](tools/findings_baseline.py) | Target-bound, expiring baselines and deterministic finding diffs | Validation, duplicate, atomic-write, and regression tests |
 | [`docs/examples/example-com-report.json`](docs/examples/example-com-report.json) | Real JSON report captured against `https://example.com` on 2026-12-30 | HTTP 200; JSON validated |
 | [`docs/lab-report-template.md`](docs/lab-report-template.md) | Scope, evidence, remediation, and retest template | Markdown review |
 | [`mobile/README.md`](mobile/README.md) | Isolated Android research environment checklist | Manual, version-dependent |
-| [`CHANGELOG.md`](CHANGELOG.md) · [`v1.0.0 notes`](docs/releases/v1.0.0.md) | Release scope, controls, limitations, and verification evidence | Source-reviewed |
+| [`CHANGELOG.md`](CHANGELOG.md) · [`v1.1.0 notes`](docs/releases/v1.1.0.md) | Release scope, controls, limitations, and verification evidence | 26 tests; 87% branch coverage |
 
 The header audit validates every redirect, blocks non-public IP addresses by default, uses certificate validation and timeouts, and never executes response content. `--allow-private` is an explicit override for your own lab.
 
@@ -37,6 +38,7 @@ The header audit validates every redirect, blocks non-public IP addresses by def
 | **Cookies** | `Secure`, `HttpOnly`, and `SameSite` attributes |
 | **Information disclosure** | `Server` and `X-Powered-By` observations |
 | **Reporting** | Human-readable and JSON output, severity findings, configurable failure threshold |
+| **Regression detection** | Target-bound baselines, expiration, atomic writes, new/resolved/changed/unchanged diffs, new-finding failure threshold |
 
 This is a passive header baseline, not proof that an application is secure or vulnerable.
 
@@ -63,14 +65,42 @@ Authorized local lab:
 python3 tools/http_headers_audit.py http://127.0.0.1:8000 --allow-private
 ```
 
+### Baseline and regression detection
+
+Create a local baseline, then compare the same exact target during a later authorized review:
+
+```bash
+mkdir -p baselines
+python3 tools/http_headers_audit.py https://example.com \
+  --save-baseline baselines/example-com.json
+
+python3 tools/http_headers_audit.py https://example.com \
+  --baseline baselines/example-com.json \
+  --fail-on-new medium --json > comparison.json
+```
+
+After reviewing the diff, refresh the baseline atomically:
+
+```bash
+python3 tools/http_headers_audit.py https://example.com \
+  --baseline baselines/example-com.json \
+  --save-baseline baselines/example-com.json
+```
+
+Baselines expire after 30 days by default, are limited to 1 MiB, and cannot be reused for another target. The `baselines/` directory is ignored by Git. Review baseline contents before sharing them: they contain target URLs and response-header observations, not response bodies.
+
 | Option | Default | Purpose |
 | :--- | :--- | :--- |
 | `--timeout SECONDS` | `10` | Network timeout; maximum `60` |
 | `--json` | off | Machine-readable report |
 | `--allow-private` | off | Permit loopback/private addresses in your own lab |
-| `--fail-on high\|medium\|low` | `never` | Exit `1` when a finding reaches the threshold |
+| `--fail-on high\|medium\|low` | `never` | Exit `1` when any current finding reaches the threshold |
+| `--baseline PATH` | off | Load a schema v1 baseline and include a finding diff |
+| `--save-baseline PATH` | off | Atomically save the current result as a schema v1 baseline |
+| `--baseline-max-age DAYS` | `30` | Reject baselines older than this interval; range `1-365` |
+| `--fail-on-new high\|medium\|low` | `never` | Exit `1` when a new finding reaches the threshold; requires `--baseline` |
 
-Exit codes: `0` = completed without threshold failure, `1` = threshold reached, `2` = invalid target or transport error.
+Exit codes: `0` = completed without threshold failure, `1` = threshold reached, `2` = invalid target, baseline, file operation, or transport error.
 
 ## Development
 
@@ -85,7 +115,7 @@ python3 -m pip_audit --requirement requirements-dev.txt
 git diff --check
 ```
 
-Local verification on 2026-12-30: **13 tests passed** on Python 3.12, **83% branch coverage** for `tools` against an enforced **80% minimum**, Ruff lint and format checks passed, and `pip-audit` reported no known vulnerabilities in the pinned development dependencies. A smoke test against `https://example.com` returned HTTP 200 and valid JSON. See [supported versions](SECURITY.md#supported-versions) and the [v1.0.0 release notes](docs/releases/v1.0.0.md).
+Local verification on 2026-12-30: **26 tests passed** on Python 3.12, **87% branch coverage** for `tools` against an enforced **80% minimum**, and Ruff lint and format checks passed. Dependency audit and external smoke-test evidence are recorded in the [v1.1.0 release notes](docs/releases/v1.1.0.md). See [supported versions](SECURITY.md#supported-versions).
 
 ## Scope and responsible use
 

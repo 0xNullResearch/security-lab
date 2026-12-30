@@ -10,29 +10,43 @@ import socket
 import sys
 from dataclasses import asdict, dataclass
 from http.cookies import SimpleCookie
-from typing import Literal
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-Severity = Literal["high", "medium", "low", "info"]
+if __package__:
+    from .findings_baseline import (
+        DEFAULT_BASELINE_MAX_AGE_DAYS,
+        MAX_BASELINE_AGE_DAYS,
+        BaselineComparison,
+        BaselineError,
+        Finding,
+        Severity,
+        compare_findings,
+        load_baseline,
+        save_baseline,
+    )
+else:
+    from findings_baseline import (
+        DEFAULT_BASELINE_MAX_AGE_DAYS,
+        MAX_BASELINE_AGE_DAYS,
+        BaselineComparison,
+        BaselineError,
+        Finding,
+        Severity,
+        compare_findings,
+        load_baseline,
+        save_baseline,
+    )
+
 SEVERITY_ORDER: dict[str, int] = {"never": 99, "high": 3, "medium": 2, "low": 1, "info": 0}
 MAX_BODY_BYTES = 1024
 MAX_REDIRECTS = 5
-USER_AGENT = "0xNull-Security-Lab/1.0 (+authorized-header-audit)"
+USER_AGENT = "0xNull-Security-Lab/1.1 (+authorized-header-audit)"
 
 
 class AuditError(ValueError):
     """A target or transport error safe to show without a traceback."""
-
-
-@dataclass(frozen=True)
-class Finding:
-    rule: str
-    severity: Severity
-    title: str
-    evidence: str
-    remediation: str
 
 
 @dataclass
@@ -282,6 +296,26 @@ def render_text(result: AuditResult) -> str:
     return "\n".join(lines)
 
 
+def render_comparison(comparison: BaselineComparison) -> str:
+    lines = [
+        "\nBaseline diff:",
+        f"  New: {len(comparison.new)}",
+        f"  Resolved: {len(comparison.resolved)}",
+        f"  Changed: {len(comparison.changed)}",
+        f"  Unchanged: {len(comparison.unchanged)}",
+    ]
+    for finding in comparison.new:
+        lines.append(f"  [NEW/{finding.severity.upper()}] {finding.title}")
+    for finding in comparison.resolved:
+        lines.append(f"  [RESOLVED/{finding.severity.upper()}] {finding.title}")
+    for change in comparison.changed:
+        lines.append(
+            f"  [CHANGED/{change.after.severity.upper()}] {change.after.title}: "
+            f"{change.before.evidence} -> {change.after.evidence}"
+        )
+    return "\n".join(lines)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", help="Authorized HTTP(S) target")
@@ -295,23 +329,69 @@ def build_parser() -> argparse.ArgumentParser:
         help="Allow private/loopback addresses in your own lab",
     )
     parser.add_argument("--fail-on", choices=("never", "high", "medium", "low"), default="never")
+    parser.add_argument("--baseline", help="Load a schema v1 baseline and include a finding diff")
+    parser.add_argument("--save-baseline", help="Atomically save the current result as a baseline")
+    parser.add_argument(
+        "--baseline-max-age",
+        type=int,
+        default=DEFAULT_BASELINE_MAX_AGE_DAYS,
+        metavar="DAYS",
+        help=f"Maximum accepted baseline age (1-{MAX_BASELINE_AGE_DAYS}; default 30)",
+    )
+    parser.add_argument(
+        "--fail-on-new",
+        choices=("never", "high", "medium", "low"),
+        default="never",
+        help="Exit 1 when a new finding reaches this severity threshold",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.fail_on_new != "never" and not args.baseline:
+        print("error: --fail-on-new requires --baseline", file=sys.stderr)
+        return 2
     try:
+        baseline = (
+            load_baseline(
+                args.baseline,
+                expected_target=args.url,
+                max_age_days=args.baseline_max_age,
+            )
+            if args.baseline
+            else None
+        )
         result = audit(args.url, timeout=args.timeout, allow_private=args.allow_private)
-    except AuditError as exc:
+        comparison = compare_findings(baseline, result.findings) if baseline else None
+        if args.save_baseline:
+            save_baseline(args.save_baseline, result)
+    except (AuditError, BaselineError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    print(json.dumps(result.to_dict(), indent=2) if args.json else render_text(result))
-    if args.fail_on != "never" and any(
+    payload = result.to_dict()
+    if comparison:
+        payload["baseline"] = comparison.to_dict()
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        output = render_text(result)
+        if comparison:
+            output += render_comparison(comparison)
+        print(output)
+    threshold_failed = args.fail_on != "never" and any(
         SEVERITY_ORDER[item.severity] >= SEVERITY_ORDER[args.fail_on] for item in result.findings
-    ):
-        return 1
-    return 0
+    )
+    new_finding_failed = (
+        comparison is not None
+        and args.fail_on_new != "never"
+        and any(
+            SEVERITY_ORDER[item.severity] >= SEVERITY_ORDER[args.fail_on_new]
+            for item in comparison.new
+        )
+    )
+    return 1 if threshold_failed or new_finding_failed else 0
 
 
 if __name__ == "__main__":
