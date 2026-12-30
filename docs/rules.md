@@ -6,7 +6,7 @@ The audit performs deterministic, passive checks against response headers. It do
 | :--- | :--- | :--- |
 | `content_security_policy` | medium | No `Content-Security-Policy` header |
 | `csp_unsafe_eval` | medium | `script-src` or fallback `default-src` contains `unsafe-eval` |
-| `csp_unsafe_inline` | low | Script directive contains `unsafe-inline` without a nonce, hash, or `strict-dynamic` |
+| `csp_unsafe_inline` | low | Effective element or attribute script policy contains `unsafe-inline` without a nonce, hash, or `strict-dynamic` |
 | `csp_base_uri` | low | No policy contains `base-uri` |
 | `csp_object_src` | low | No policy contains `object-src` or fallback `default-src` |
 | `clickjacking_protection` | low | Neither CSP `frame-ancestors` nor `X-Frame-Options` is present |
@@ -45,4 +45,4 @@ A low-severity finding is not automatically a vulnerability. For example, a publ
 
 ## Multiple policies and headers
 
-Every CSP header is parsed. Defense-in-depth checks for `base-uri`, `object-src`, and `frame-ancestors` consider the complete policy set. Multiple `Set-Cookie` headers are evaluated independently. Response bodies are capped and never included in findings or reports.
+Every CSP header is parsed, including comma-separated policy lists. Duplicate directives preserve their first occurrence. `script-src-elem` and `script-src-attr` use their own values before falling back to `script-src` and then `default-src`; `unsafe-eval` uses the `script-src`/`default-src` fallback. Defense-in-depth checks for `base-uri`, `object-src`, and `frame-ancestors` consider the complete policy set. Multiple `Set-Cookie` headers are evaluated independently. Response bodies are capped and never included in findings or reports.

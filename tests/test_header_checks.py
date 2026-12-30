@@ -123,6 +123,32 @@ def test_explicit_script_src_overrides_default_src_but_fallback_still_applies() 
     assert "csp_unsafe_eval" in fallback_rules
 
 
+@pytest.mark.parametrize("directive", ["script-src-elem", "script-src-attr"])
+def test_specific_inline_script_directives_are_evaluated(directive: str) -> None:
+    headers = make_headers(**HARDENED_HEADERS)
+    headers.replace_header(
+        "Content-Security-Policy",
+        f"default-src 'self'; script-src 'self'; {directive} 'unsafe-inline'",
+    )
+
+    assert "csp_unsafe_inline" in rules(headers)
+
+
+def test_comma_separated_csp_policies_are_evaluated_independently() -> None:
+    headers = make_headers(**HARDENED_HEADERS)
+    headers.replace_header(
+        "Content-Security-Policy",
+        "default-src 'self'; object-src 'none'; base-uri 'none', frame-ancestors 'none'",
+    )
+    del headers["X-Frame-Options"]
+
+    actual_rules = rules(headers)
+
+    assert "clickjacking_protection" not in actual_rules
+    assert "csp_base_uri" not in actual_rules
+    assert "csp_object_src" not in actual_rules
+
+
 def test_cookie_prefixes_and_samesite_none_are_validated() -> None:
     headers = make_headers(**HARDENED_HEADERS)
     headers["Set-Cookie"] = "__Host-session=value; Path=/admin; Domain=example.com; SameSite=None"

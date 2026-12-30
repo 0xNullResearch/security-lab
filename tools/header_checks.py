@@ -39,7 +39,10 @@ def _csp_directives(value: str) -> dict[str, list[str]]:
 
 def _evaluate_csp(headers: object) -> tuple[list[Finding], bool]:
     findings: list[Finding] = []
-    policies = headers.get_all("Content-Security-Policy") or []
+    header_values = headers.get_all("Content-Security-Policy") or []
+    policies = [
+        policy.strip() for value in header_values for policy in value.split(",") if policy.strip()
+    ]
     if not policies:
         return [
             _missing_header(
@@ -64,21 +67,29 @@ def _evaluate_csp(headers: object) -> tuple[list[Finding], bool]:
                     "Remove unsafe-eval and refactor code that depends on string evaluation",
                 )
             )
-        has_nonce_or_hash = any(
-            value.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
-            or value == "'strict-dynamic'"
-            for value in values
-        )
-        if "'unsafe-inline'" in values and not has_nonce_or_hash:
-            findings.append(
-                _finding(
-                    "csp_unsafe_inline",
-                    "low",
-                    "CSP allows inline script without a nonce or hash",
-                    f"{directive_name} contains 'unsafe-inline'",
-                    "Prefer nonces or hashes and remove unsafe-inline where practical",
-                )
+        for inline_directive in ("script-src-elem", "script-src-attr"):
+            if inline_directive in policy:
+                inline_source = inline_directive
+            elif "script-src" in policy:
+                inline_source = "script-src"
+            else:
+                inline_source = "default-src"
+            inline_values = policy.get(inline_source, [])
+            has_nonce_or_hash = any(
+                value.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
+                or value == "'strict-dynamic'"
+                for value in inline_values
             )
+            if "'unsafe-inline'" in inline_values and not has_nonce_or_hash:
+                findings.append(
+                    _finding(
+                        "csp_unsafe_inline",
+                        "low",
+                        "CSP allows inline script without a nonce or hash",
+                        f"{inline_directive} uses {inline_source} containing 'unsafe-inline'",
+                        "Prefer nonces or hashes and remove unsafe-inline where practical",
+                    )
+                )
 
     if not any("base-uri" in policy for policy in parsed_policies):
         findings.append(

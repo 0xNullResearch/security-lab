@@ -7,7 +7,7 @@ Reproducible defensive security tools from **0xNull**. The main product is an SS
 [![Version: 1.3.0](https://img.shields.io/badge/Version-1.3.0-1267ed)](CHANGELOG.md)
 [![CI](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml)
 [![Code Scanning](https://github.com/0xNullResearch/security-lab/actions/workflows/code-scanning.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/code-scanning.yml)
-[![Tests: 100 passed](https://img.shields.io/badge/Local_tests-100_passed-1267ed)](#development)
+[![Tests: 103 passed](https://img.shields.io/badge/Local_tests-103_passed-1267ed)](#development)
 [![Coverage: 91% branch](https://img.shields.io/badge/Branch_coverage-91%25-1267ed)](#development)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-050e20?logo=python&logoColor=7fb3ff)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1267ed)](#contributing-and-license)
@@ -162,7 +162,7 @@ steps:
       upload-artifacts: true
 ```
 
-For baseline comparisons, provide persistent `baseline` and `save-baseline` paths through your controlled storage workflow. For pull requests from untrusted forks, use `upload: false`; never enable `pull_request_target` for this integration. See the [complete Action guide](docs/code-scanning.md) for all inputs, outputs, privacy boundaries, and failure behavior.
+For baseline comparisons, provide persistent `baseline` and `save-baseline` paths through your controlled storage workflow. For pull requests from untrusted forks, use `upload: false`; never enable `pull_request_target` for this integration. Step Summary is a separate publication channel enabled by default: set `summary: false`, `upload: false`, and `upload-artifacts: false` together to disable all report publication. See the [complete Action guide](docs/code-scanning.md) for all inputs, outputs, privacy boundaries, and failure behavior.
 
 ## Local demo
 
@@ -203,7 +203,7 @@ python3 -m pip wheel --no-deps --no-build-isolation --wheel-dir /tmp/security-la
 git diff --check
 ```
 
-Local verification on 2026-12-30: **100 tests passed** on Python 3.12, **91% branch coverage** for `tools` against an enforced **80% minimum**, Ruff, Zizmor, official-schema validation, and wheel installation checks. CI additionally verifies Python 3.11–3.13 and both installed console entrypoints.
+Local verification on 2026-12-30: **103 tests passed** on Python 3.12, **91% branch coverage** for `tools` against an enforced **80% minimum**, Ruff, Zizmor, official-schema validation, and wheel installation checks. CI additionally verifies Python 3.11–3.13 and both installed console entrypoints.
 
 ## Scope and responsible use
 

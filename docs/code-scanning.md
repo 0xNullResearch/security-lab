@@ -2,7 +2,7 @@
 
 The composite Action runs the single-target audit, generates JSON, SARIF 2.1.0, and escaped Markdown, publishes a GitHub Actions Step Summary, optionally uploads report artifacts and Code Scanning results, and preserves the audit exit code.
 
-Only the explicit SARIF upload and artifact upload steps send reports to GitHub. Reports contain target URLs and response-header observations, never response bodies.
+Reports contain target URLs and response-header observations, never response bodies. They have three independent publication channels: GitHub Actions Step Summary (`summary`, default `true`), SARIF upload (`upload`, default `true`), and workflow artifacts (`upload-artifacts`, default `false`). Set all three inputs to `false` when report contents must remain only in runner-local files for the job lifetime.
 
 ## Trusted default-branch workflow
 
@@ -61,7 +61,7 @@ steps:
       baseline: baselines/staging.json
 ```
 
-The baseline must already exist and match the exact target. Do not treat an unreviewed baseline restored from an untrusted PR as accepted risk.
+This example still publishes a Step Summary. Set `summary: false` together with both upload options to disable every report-publication channel. The baseline must already exist and match the exact target. Do not treat an unreviewed baseline restored from an untrusted PR as accepted risk.
 
 ## Baseline-aware regression checks
 
