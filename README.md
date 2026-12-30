@@ -160,7 +160,7 @@ python3 -m pip install -r requirements-dev.txt
 python3 -m compileall -q tools tests
 python3 -m ruff format --check .
 python3 -m ruff check .
-python3 -m zizmor .github/workflows action.yml
+zizmor .github/workflows action.yml
 python3 -m coverage run -m pytest
 python3 -m coverage report
 python3 -m pip_audit --requirement requirements-dev.txt

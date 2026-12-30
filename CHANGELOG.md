@@ -7,7 +7,7 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 ### Security
 
 - Added pinned Zizmor analysis for repository workflows and the composite Action.
-- Replaced local Action references with GitHub's dedicated self-repository syntax.
+- Documented the narrow self-repository exception required to test the checked-out pull-request revision.
 
 ## [1.2.1] - 2026-12-30
 
