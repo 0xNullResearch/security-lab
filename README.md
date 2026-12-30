@@ -40,7 +40,7 @@ This is a passive header baseline, not proof that an application is secure or vu
 Requirements: Python 3.11+; no runtime dependencies.
 
 ```bash
-git clone https://github.com/KatletaLabs/security-lab.git
+git clone https://github.com/0xNullResearch/security-lab.git
 cd security-lab
 python3 tools/http_headers_audit.py https://example.com
 ```
