@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "targets": [
+    {
+      "name": "local-insecure",
+      "url": "http://127.0.0.1:8000/insecure",
+      "location": "examples/nginx-headers.conf"
+    },
+    {
+      "name": "local-secure",
+      "url": "http://127.0.0.1:8000/secure",
+      "location": "examples/nginx-headers.conf"
+    }
+  ]
+}

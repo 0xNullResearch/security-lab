@@ -61,7 +61,7 @@ def test_document_matches_official_schema_and_github_fingerprint() -> None:
 
     jsonschema.validate(first, SCHEMA)
     run = first["runs"][0]
-    assert run["tool"]["driver"]["version"] == "1.2.1"
+    assert run["tool"]["driver"]["version"] == "1.3.0"
     assert run["properties"]["baseline"] == {
         "new": 1,
         "resolved": 0,

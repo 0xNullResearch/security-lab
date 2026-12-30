@@ -36,9 +36,10 @@ python3 tools/http_headers_audit.py http://127.0.0.1:8000/insecure \
   --sarif-location examples/nginx-headers.conf > local-demo-report.json
 ```
 
-The captured [insecure JSON report](examples/local-demo-report.json) contains five findings:
+The captured [insecure JSON report](examples/local-demo-report.json) contains six findings:
 
 - missing Content-Security-Policy;
+- no explicit clickjacking protection;
 - missing X-Content-Type-Options;
 - missing Referrer-Policy;
 - missing Permissions-Policy;
@@ -86,7 +87,7 @@ PY
 Expected output:
 
 ```text
-insecure 5 ['info', 'low', 'medium']
+insecure 6 ['info', 'low', 'medium']
 secure 1 ['info']
 ```
 

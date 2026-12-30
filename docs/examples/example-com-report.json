@@ -18,11 +18,18 @@
       "remediation": "Serve HSTS after verifying HTTPS across all required subdomains"
     },
     {
-      "rule": "x_content_type_options",
+      "rule": "clickjacking_protection",
       "severity": "low",
-      "title": "Missing X-Content-Type-Options",
-      "evidence": "The X-Content-Type-Options header is absent",
-      "remediation": "Set X-Content-Type-Options: nosniff"
+      "title": "No explicit clickjacking protection",
+      "evidence": "Neither CSP frame-ancestors nor X-Frame-Options is present",
+      "remediation": "Add frame-ancestors or X-Frame-Options if the page must not be framed"
+    },
+    {
+      "rule": "permissions_policy",
+      "severity": "low",
+      "title": "Missing Permissions-Policy",
+      "evidence": "The Permissions-Policy header is absent",
+      "remediation": "Disable unused browser capabilities with an explicit Permissions-Policy"
     },
     {
       "rule": "referrer_policy",
@@ -32,11 +39,11 @@
       "remediation": "Set an explicit policy such as strict-origin-when-cross-origin"
     },
     {
-      "rule": "permissions_policy",
+      "rule": "x_content_type_options",
       "severity": "low",
-      "title": "Missing Permissions-Policy",
-      "evidence": "The Permissions-Policy header is absent",
-      "remediation": "Disable unused browser capabilities with an explicit Permissions-Policy"
+      "title": "Missing X-Content-Type-Options",
+      "evidence": "The X-Content-Type-Options header is absent",
+      "remediation": "Set X-Content-Type-Options: nosniff"
     },
     {
       "rule": "technology_disclosure",

@@ -6,9 +6,35 @@
       "tool": {
         "driver": {
           "name": "0xNull HTTP Headers Audit",
-          "version": "1.2.1",
+          "version": "1.3.0",
           "informationUri": "https://github.com/0xNullResearch/security-lab",
           "rules": [
+            {
+              "id": "clickjacking_protection",
+              "name": "clickjacking_protection",
+              "shortDescription": {
+                "text": "No explicit clickjacking protection"
+              },
+              "fullDescription": {
+                "text": "Neither CSP frame-ancestors nor X-Frame-Options is present"
+              },
+              "helpUri": "https://github.com/0xNullResearch/security-lab#control-coverage",
+              "help": {
+                "text": "Add frame-ancestors or X-Frame-Options if the page must not be framed. This is a passive HTTP observation, not proof of exploitability."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "precision": "high",
+                "security-severity": "2.0",
+                "tags": [
+                  "security",
+                  "http",
+                  "headers"
+                ]
+              }
+            },
             {
               "id": "content_security_policy",
               "name": "content_security_policy",
@@ -151,7 +177,7 @@
       "results": [
         {
           "ruleId": "content_security_policy",
-          "ruleIndex": 0,
+          "ruleIndex": 1,
           "level": "warning",
           "message": {
             "text": "Missing Content-Security-Policy. Evidence: The Content-Security-Policy header is absent. Remediation: Define a restrictive CSP; start in report-only mode and remove unsafe sources"
@@ -181,42 +207,11 @@
           }
         },
         {
-          "ruleId": "x_content_type_options",
-          "ruleIndex": 4,
+          "ruleId": "clickjacking_protection",
+          "ruleIndex": 0,
           "level": "note",
           "message": {
-            "text": "Missing X-Content-Type-Options. Evidence: The X-Content-Type-Options header is absent. Remediation: Set X-Content-Type-Options: nosniff"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "examples/nginx-headers.conf"
-                },
-                "region": {
-                  "startLine": 1
-                }
-              },
-              "message": {
-                "text": "HTTP observation for http://127.0.0.1:8000/insecure. The repository file is an alert anchor, not the audited response."
-              }
-            }
-          ],
-          "partialFingerprints": {
-            "primaryLocationLineHash": "48ed480d91e8742a:1"
-          },
-          "properties": {
-            "target": "http://127.0.0.1:8000/insecure",
-            "finalUrl": "http://127.0.0.1:8000/insecure",
-            "severity": "low"
-          }
-        },
-        {
-          "ruleId": "referrer_policy",
-          "ruleIndex": 2,
-          "level": "note",
-          "message": {
-            "text": "Missing Referrer-Policy. Evidence: The Referrer-Policy header is absent. Remediation: Set an explicit policy such as strict-origin-when-cross-origin"
+            "text": "No explicit clickjacking protection. Evidence: Neither CSP frame-ancestors nor X-Frame-Options is present. Remediation: Add frame-ancestors or X-Frame-Options if the page must not be framed"
           },
           "locations": [
             {
@@ -244,7 +239,7 @@
         },
         {
           "ruleId": "permissions_policy",
-          "ruleIndex": 1,
+          "ruleIndex": 2,
           "level": "note",
           "message": {
             "text": "Missing Permissions-Policy. Evidence: The Permissions-Policy header is absent. Remediation: Disable unused browser capabilities with an explicit Permissions-Policy"
@@ -274,8 +269,70 @@
           }
         },
         {
-          "ruleId": "technology_disclosure",
+          "ruleId": "referrer_policy",
           "ruleIndex": 3,
+          "level": "note",
+          "message": {
+            "text": "Missing Referrer-Policy. Evidence: The Referrer-Policy header is absent. Remediation: Set an explicit policy such as strict-origin-when-cross-origin"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/nginx-headers.conf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "message": {
+                "text": "HTTP observation for http://127.0.0.1:8000/insecure. The repository file is an alert anchor, not the audited response."
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "48ed480d91e8742a:1"
+          },
+          "properties": {
+            "target": "http://127.0.0.1:8000/insecure",
+            "finalUrl": "http://127.0.0.1:8000/insecure",
+            "severity": "low"
+          }
+        },
+        {
+          "ruleId": "x_content_type_options",
+          "ruleIndex": 5,
+          "level": "note",
+          "message": {
+            "text": "Missing X-Content-Type-Options. Evidence: The X-Content-Type-Options header is absent. Remediation: Set X-Content-Type-Options: nosniff"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/nginx-headers.conf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "message": {
+                "text": "HTTP observation for http://127.0.0.1:8000/insecure. The repository file is an alert anchor, not the audited response."
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "48ed480d91e8742a:1"
+          },
+          "properties": {
+            "target": "http://127.0.0.1:8000/insecure",
+            "finalUrl": "http://127.0.0.1:8000/insecure",
+            "severity": "low"
+          }
+        },
+        {
+          "ruleId": "technology_disclosure",
+          "ruleIndex": 4,
           "level": "note",
           "message": {
             "text": "Server is exposed. Evidence: Server: 0xNullLocalDemo/1.0 . Remediation: Remove unnecessary product and version details where practical"

@@ -1,5 +1,5 @@
 name: "0xNull HTTP Headers Audit"
-description: "Audit authorized HTTP security headers, emit JSON and SARIF, and optionally upload Code Scanning alerts."
+description: "Audit authorized HTTP security headers, compare baselines, publish reports, and optionally upload SARIF."
 author: "0xNull"
 branding:
   icon: "shield"
@@ -21,6 +21,22 @@ inputs:
     description: "Failure threshold: never, high, medium, or low."
     required: true
     default: "never"
+  fail-on-new:
+    description: "New-finding failure threshold: never, high, medium, or low; requires baseline."
+    required: true
+    default: "never"
+  baseline:
+    description: "Path to an existing schema-v1 baseline; relative paths use the caller workspace."
+    required: false
+    default: ""
+  save-baseline:
+    description: "Path used to atomically save the current schema-v1 baseline."
+    required: false
+    default: ""
+  baseline-max-age:
+    description: "Maximum accepted baseline age in days, from 1 through 365."
+    required: true
+    default: "30"
   allow-private:
     description: "Allow private or loopback targets only in an owned lab: true or false."
     required: true
@@ -33,6 +49,22 @@ inputs:
     description: "Code Scanning analysis category."
     required: true
     default: "0xnull-http-headers"
+  summary:
+    description: "Append the escaped Markdown report to GitHub Actions Step Summary: true or false."
+    required: true
+    default: "true"
+  upload-artifacts:
+    description: "Upload JSON, SARIF, and Markdown reports as a workflow artifact: true or false."
+    required: true
+    default: "false"
+  artifact-name:
+    description: "Workflow artifact name used when upload-artifacts is true."
+    required: true
+    default: "0xnull-http-headers"
+  retention-days:
+    description: "Artifact retention in days, from 1 through 90."
+    required: true
+    default: "14"
   python-version:
     description: "Python version used to execute the stdlib-only audit."
     required: true
@@ -43,11 +75,20 @@ outputs:
     description: "Audit exit code: 0 completed, 1 threshold reached, 2 operational error."
     value: ${{ steps.scan.outputs.exit_code }}
   sarif_file:
-    description: "Generated SARIF 2.1.0 report path."
+    description: "Generated SARIF 2.1.0 report path on the runner."
     value: ${{ steps.scan.outputs.sarif_file }}
   json_file:
-    description: "Generated JSON report path."
+    description: "Generated JSON report path on the runner."
     value: ${{ steps.scan.outputs.json_file }}
+  summary_file:
+    description: "Generated Markdown report path on the runner."
+    value: ${{ steps.scan.outputs.summary_file }}
+  findings_count:
+    description: "Number of current findings; empty after an operational error."
+    value: ${{ steps.metadata.outputs.findings_count }}
+  new_findings_count:
+    description: "Number of new baseline findings, or zero without a baseline comparison."
+    value: ${{ steps.metadata.outputs.new_findings_count }}
 
 runs:
   using: "composite"
@@ -57,7 +98,7 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
 
-    - name: Generate JSON and SARIF reports
+    - name: Generate JSON, SARIF, and Markdown reports
       id: scan
       shell: bash
       env:
@@ -65,9 +106,25 @@ runs:
         SARIF_LOCATION: ${{ inputs.location }}
         REQUEST_TIMEOUT: ${{ inputs.timeout }}
         FAIL_THRESHOLD: ${{ inputs.fail-on }}
+        NEW_FAIL_THRESHOLD: ${{ inputs.fail-on-new }}
+        BASELINE_FILE: ${{ inputs.baseline }}
+        SAVE_BASELINE_FILE: ${{ inputs.save-baseline }}
+        BASELINE_MAX_AGE: ${{ inputs.baseline-max-age }}
         ALLOW_PRIVATE: ${{ inputs.allow-private }}
+        SUMMARY_ENABLED: ${{ inputs.summary }}
+        UPLOAD_ENABLED: ${{ inputs.upload }}
+        UPLOAD_ARTIFACTS_ENABLED: ${{ inputs.upload-artifacts }}
       run: |
         set -euo pipefail
+        for boolean_value in "$SUMMARY_ENABLED" "$UPLOAD_ENABLED" "$UPLOAD_ARTIFACTS_ENABLED"; do
+          case "$boolean_value" in
+            true|false) ;;
+            *)
+              echo "summary, upload, and upload-artifacts must be true or false"
+              exit 2
+              ;;
+          esac
+        done
         case "$ALLOW_PRIVATE" in
           true) private_option=(--allow-private) ;;
           false) private_option=() ;;
@@ -83,18 +140,35 @@ runs:
             exit 2
             ;;
         esac
+        case "$NEW_FAIL_THRESHOLD" in
+          never|high|medium|low) ;;
+          *)
+            echo "fail-on-new must be never, high, medium, or low"
+            exit 2
+            ;;
+        esac
         report_dir=$(mktemp -d "${RUNNER_TEMP}/0xnull-audit.XXXXXXXX")
         sarif_file="$report_dir/report.sarif"
         json_file="$report_dir/report.json"
+        summary_file="$report_dir/summary.md"
         arguments=(
           "$TARGET_URL"
           --timeout "$REQUEST_TIMEOUT"
           --fail-on "$FAIL_THRESHOLD"
+          --fail-on-new "$NEW_FAIL_THRESHOLD"
+          --baseline-max-age "$BASELINE_MAX_AGE"
           --json
           --sarif "$sarif_file"
           --sarif-location "$SARIF_LOCATION"
+          --summary "$summary_file"
         )
         arguments+=("${private_option[@]}")
+        if [[ -n "$BASELINE_FILE" ]]; then
+          arguments+=(--baseline "$BASELINE_FILE")
+        fi
+        if [[ -n "$SAVE_BASELINE_FILE" ]]; then
+          arguments+=(--save-baseline "$SAVE_BASELINE_FILE")
+        fi
         set +e
         python "${{ github.action_path }}/tools/http_headers_audit.py" \
           "${arguments[@]}" >"$json_file"
@@ -104,8 +178,40 @@ runs:
           echo "exit_code=$status"
           echo "sarif_file=$sarif_file"
           echo "json_file=$json_file"
+          echo "summary_file=$summary_file"
         } >>"$GITHUB_OUTPUT"
         exit 0
+
+    - name: Read report metadata
+      id: metadata
+      if: always() && (steps.scan.outputs.exit_code == '0' || steps.scan.outputs.exit_code == '1')
+      shell: bash
+      env:
+        JSON_FILE: ${{ steps.scan.outputs.json_file }}
+      run: |
+        set -euo pipefail
+        python - <<'PY'
+        import json
+        import os
+
+        with open(os.environ["JSON_FILE"], encoding="utf-8") as handle:
+            report = json.load(handle)
+        baseline = report.get("baseline", {})
+        new_count = len(baseline.get("new", [])) if isinstance(baseline, dict) else 0
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(f"findings_count={len(report['findings'])}\n")
+            output.write(f"new_findings_count={new_count}\n")
+        PY
+
+    - name: Publish GitHub Actions Step Summary
+      if: always() && inputs.summary == 'true' && (steps.scan.outputs.exit_code == '0' || steps.scan.outputs.exit_code == '1')
+      shell: bash
+      env:
+        SUMMARY_FILE: ${{ steps.scan.outputs.summary_file }}
+      run: |
+        set -euo pipefail
+        test -f "$SUMMARY_FILE"
+        cat "$SUMMARY_FILE" >>"$GITHUB_STEP_SUMMARY"
 
     - name: Upload SARIF to Code Scanning
       if: always() && inputs.upload == 'true' && (steps.scan.outputs.exit_code == '0' || steps.scan.outputs.exit_code == '1')
@@ -113,6 +219,18 @@ runs:
       with:
         sarif_file: ${{ steps.scan.outputs.sarif_file }}
         category: ${{ inputs.category }}
+
+    - name: Upload audit reports
+      if: always() && inputs.upload-artifacts == 'true' && (steps.scan.outputs.exit_code == '0' || steps.scan.outputs.exit_code == '1')
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ steps.scan.outputs.json_file }}
+          ${{ steps.scan.outputs.sarif_file }}
+          ${{ steps.scan.outputs.summary_file }}
+        if-no-files-found: error
+        retention-days: ${{ inputs.retention-days }}
 
     - name: Return the audit result
       if: always()

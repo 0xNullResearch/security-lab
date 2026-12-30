@@ -33,6 +33,20 @@ jobs:
       - run: python -m coverage run -m pytest
       - run: python -m coverage report
       - run: python -m pip_audit --requirement requirements-dev.txt
+      - name: Build and verify the installable package
+        shell: bash
+        run: |
+          set -euo pipefail
+          wheelhouse="$RUNNER_TEMP/wheelhouse"
+          package_venv="$RUNNER_TEMP/package-venv"
+          mkdir -p "$wheelhouse"
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir "$wheelhouse" .
+          python -m venv "$package_venv"
+          wheel=$(find "$wheelhouse" -maxdepth 1 -name '*.whl' -print -quit)
+          test -n "$wheel"
+          "$package_venv/bin/python" -m pip install --no-deps "$wheel"
+          "$package_venv/bin/0xnull-headers" --help >/dev/null
+          "$package_venv/bin/0xnull-headers-batch" --help >/dev/null
       - name: Check whitespace errors
         shell: bash
         run: |
