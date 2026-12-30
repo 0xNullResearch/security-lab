@@ -7,7 +7,7 @@ Small, reproducible security tools and notes from **0xNull**. Built for learning
 [![Version: 1.2.1](https://img.shields.io/badge/Version-1.2.1-1267ed)](CHANGELOG.md)
 [![CI](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml)
 [![Code Scanning](https://github.com/0xNullResearch/security-lab/actions/workflows/code-scanning.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/code-scanning.yml)
-[![Tests: 46 passed](https://img.shields.io/badge/Local_tests-46_passed-1267ed)](#development)
+[![Tests: 47 passed](https://img.shields.io/badge/Local_tests-47_passed-1267ed)](#development)
 [![Coverage: 88% branch](https://img.shields.io/badge/Branch_coverage-88%25-1267ed)](#development)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-050e20?logo=python&logoColor=7fb3ff)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1267ed)](#contributing-and-license)
@@ -24,7 +24,7 @@ Small, reproducible security tools and notes from **0xNull**. Built for learning
 | [`docs/examples/example-com-report.json`](docs/examples/example-com-report.json) | Real JSON report captured against `https://example.com` on 2026-12-30 | HTTP 200; JSON validated |
 | [`docs/lab-report-template.md`](docs/lab-report-template.md) | Scope, evidence, remediation, and retest template | Markdown review |
 | [`mobile/README.md`](mobile/README.md) | Isolated Android research environment checklist | Manual, version-dependent |
-| [`CHANGELOG.md`](CHANGELOG.md) · [`v1.2.1 notes`](docs/releases/v1.2.1.md) | Release scope, controls, limitations, and verification evidence | 46 tests; 88% branch coverage |
+| [`CHANGELOG.md`](CHANGELOG.md) · [`v1.2.1 notes`](docs/releases/v1.2.1.md) | Release scope, controls, limitations, and verification evidence | 47 tests; 88% branch coverage |
 
 The header audit validates every redirect, blocks non-public IP addresses by default, uses certificate validation and timeouts, and never executes response content. `--allow-private` is an explicit override for your own lab.
 
@@ -166,7 +166,7 @@ python3 -m pip_audit --requirement requirements-dev.txt
 git diff --check
 ```
 
-Local verification on 2026-12-30: **46 tests passed** on Python 3.12, **88% branch coverage** for `tools` against an enforced **80% minimum**, and Ruff lint and format checks passed. Official-schema validation and demo evidence are recorded in the [v1.2.1 release notes](docs/releases/v1.2.1.md). See [supported versions](SECURITY.md#supported-versions).
+Local verification on 2026-12-30: **47 tests passed** on Python 3.12, **88% branch coverage** for `tools` against an enforced **80% minimum**, and Ruff lint and format checks passed. Official-schema validation and demo evidence are recorded in the [v1.2.1 release notes](docs/releases/v1.2.1.md). See [supported versions](SECURITY.md#supported-versions).
 
 ## Scope and responsible use
 

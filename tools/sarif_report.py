@@ -127,7 +127,7 @@ def _source_fingerprint(location: str, source_root: str | Path) -> str | None:
     try:
         root = Path(source_root).resolve(strict=True)
         source_path = (root / unquote(location)).resolve(strict=True)
-    except OSError:
+    except (OSError, RuntimeError):
         return None
     if not source_path.is_relative_to(root) or not source_path.is_file():
         return None

@@ -42,7 +42,7 @@ HTTP responses are not source files, but Code Scanning requires a repository loc
 
 Absolute paths, parent traversal, Windows paths, and URLs are rejected as locations. Anchors do not claim that the repository file caused the HTTP finding.
 
-For an accessible anchor file of at most 4 MiB, the exporter computes `primaryLocationLineHash` with the same rolling-hash algorithm and UTF-16 code-unit semantics as `github/codeql-action`. If the source is missing, unreadable, oversized, or resolves outside the repository root, the field is omitted and the official `upload-sarif` Action can populate it from the checked-out source. GitHub ignores other custom `partialFingerprints` keys.
+For an accessible anchor file of at most 4 MiB, the exporter computes `primaryLocationLineHash` with the same rolling-hash algorithm and UTF-16 code-unit semantics as `github/codeql-action`. If the source is missing, unreadable, oversized, contains a symlink loop, or resolves outside the repository root, the field is omitted and the official `upload-sarif` Action can populate it from the checked-out source. GitHub ignores other custom `partialFingerprints` keys.
 
 ## Action inputs
 

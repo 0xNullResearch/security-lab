@@ -8,7 +8,8 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 
 - Replaced custom SHA-256 alert identities with GitHub-compatible `primaryLocationLineHash` values, eliminating `upload-sarif` inconsistent-fingerprint warnings.
 - Added deterministic fallback behavior: unavailable anchor sources leave fingerprints empty for the official upload Action to backfill.
-- Added official GitHub reference verification, CRLF/UTF-16 test vectors, and forty-six deterministic tests with 88% branch coverage.
+- Handled anchor symlink loops as unavailable fingerprint sources instead of aborting report generation.
+- Added official GitHub reference verification, CRLF/UTF-16 test vectors, and forty-seven deterministic tests with 88% branch coverage.
 
 ### Security
 

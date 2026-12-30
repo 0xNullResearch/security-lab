@@ -119,6 +119,14 @@ def test_fingerprint_source_cannot_escape_repository_root(tmp_path) -> None:
     assert all("partialFingerprints" not in item for item in document["runs"][0]["results"])
 
 
+def test_fingerprint_source_symlink_loop_uses_upload_fallback(tmp_path) -> None:
+    (tmp_path / "anchor.conf").symlink_to("anchor.conf")
+
+    document = build_sarif(make_result(), location="anchor.conf", source_root=tmp_path)
+
+    assert all("partialFingerprints" not in item for item in document["runs"][0]["results"])
+
+
 def test_empty_findings_still_produce_a_valid_run() -> None:
     result = make_result()
     result.findings = []
