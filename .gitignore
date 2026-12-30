@@ -8,6 +8,7 @@ __pycache__/
 !.env.example
 *.log
 reports/
+baselines/
 .coverage
 htmlcov/
 .DS_Store

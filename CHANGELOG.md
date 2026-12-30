@@ -2,6 +2,27 @@
 
 Notable changes are documented here. The project follows [Semantic Versioning](https://semver.org/) and uses English [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
 
+## [1.1.0] - 2026-12-30
+
+### Added
+
+- Versioned JSON baselines with target binding, a 30-day default expiration, and a 1 MiB input limit.
+- Deterministic `new`, `resolved`, `changed`, and `unchanged` finding diffs, including duplicate findings.
+- Atomic baseline writes with symbolic-link rejection and restrictive file permissions.
+- `--baseline`, `--save-baseline`, `--baseline-max-age`, and `--fail-on-new` CLI options.
+- Twenty-seven deterministic tests covering baseline validation, diff behavior, CLI integration, failure codes, and non-destructive oversized-write rejection.
+- Immutable GitHub Action references, Dependabot update configuration, and pull-request dependency review.
+
+### Changed
+
+- JSON reports include a `baseline` object when `--baseline` is supplied; existing top-level report fields remain compatible.
+- The audit User-Agent now identifies version 1.1.
+
+### Security
+
+- Baselines must match the exact audited target, include a timezone-aware timestamp, and expire after a bounded interval.
+- `--fail-on-new` requires an explicit baseline and exits before network access when the argument is missing.
+
 ## [1.0.0] - 2026-12-30
 
 ### Added

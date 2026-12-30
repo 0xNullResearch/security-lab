@@ -136,3 +136,111 @@ def test_json_output_and_failure_threshold(
 def test_invalid_timeout_is_clean_error(lab_url: str) -> None:
     with pytest.raises(AuditError, match="Timeout"):
         audit(lab_url, timeout=61, allow_private=True)
+
+
+def test_cli_saves_and_compares_an_unchanged_baseline(
+    lab_url: str, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = f"{lab_url}/secure"
+    baseline = tmp_path / "baseline.json"
+
+    save_exit = main([target, "--allow-private", "--json", "--save-baseline", str(baseline)])
+    saved_output = json.loads(capsys.readouterr().out)
+    compare_exit = main(
+        [
+            target,
+            "--allow-private",
+            "--json",
+            "--baseline",
+            str(baseline),
+            "--fail-on-new",
+            "medium",
+        ]
+    )
+    compared_output = json.loads(capsys.readouterr().out)
+
+    assert save_exit == 0
+    assert "baseline" not in saved_output
+    assert compare_exit == 0
+    assert compared_output["baseline"]["summary"]["new"] == 0
+    assert compared_output["baseline"]["summary"]["resolved"] == 0
+    assert compared_output["baseline"]["summary"]["changed"] == 0
+
+
+def test_cli_fail_on_new_ignores_resolved_but_detects_new_findings(
+    lab_url: str, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    baseline = tmp_path / "baseline.json"
+    assert main([lab_url, "--allow-private", "--save-baseline", str(baseline)]) == 0
+    capsys.readouterr()
+    baseline_payload = json.loads(baseline.read_text(encoding="utf-8"))
+    baseline_payload["findings"] = []
+    baseline.write_text(json.dumps(baseline_payload), encoding="utf-8")
+
+    new_exit = main(
+        [
+            lab_url,
+            "--allow-private",
+            "--json",
+            "--baseline",
+            str(baseline),
+            "--save-baseline",
+            str(baseline),
+            "--fail-on-new",
+            "medium",
+        ]
+    )
+    new_output = json.loads(capsys.readouterr().out)
+    baseline_payload = json.loads(baseline.read_text(encoding="utf-8"))
+    baseline_payload["findings"].append(
+        {
+            "rule": "retired_test_rule",
+            "severity": "high",
+            "title": "Retired synthetic finding",
+            "evidence": "Synthetic test fixture",
+            "remediation": "No action required",
+        }
+    )
+    baseline.write_text(json.dumps(baseline_payload), encoding="utf-8")
+    resolved_exit = main(
+        [
+            lab_url,
+            "--allow-private",
+            "--json",
+            "--baseline",
+            str(baseline),
+            "--fail-on-new",
+            "medium",
+        ]
+    )
+    resolved_output = json.loads(capsys.readouterr().out)
+
+    assert new_exit == 1
+    assert any(item["rule"] == "content_security_policy" for item in new_output["baseline"]["new"])
+    assert resolved_exit == 0
+    assert resolved_output["baseline"]["summary"]["new"] == 0
+    assert resolved_output["baseline"]["summary"]["resolved"] > 0
+
+
+def test_cli_text_output_contains_baseline_diff(
+    lab_url: str, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = f"{lab_url}/secure"
+    baseline = tmp_path / "baseline.json"
+    assert main([target, "--allow-private", "--save-baseline", str(baseline)]) == 0
+    capsys.readouterr()
+
+    assert main([target, "--allow-private", "--baseline", str(baseline)]) == 0
+    output = capsys.readouterr().out
+
+    assert "Baseline diff:" in output
+    assert "Unchanged:" in output
+
+
+def test_fail_on_new_requires_a_baseline_without_making_a_request(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = main(["https://example.com", "--fail-on-new", "medium"])
+
+    assert exit_code == 2
+    assert "--fail-on-new requires --baseline" in capsys.readouterr().err
