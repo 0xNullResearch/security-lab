@@ -4,11 +4,12 @@
 
 | Version | Status |
 | :--- | :--- |
-| `1.1.x` | Supported with security and defect fixes |
-| `1.0.x` | Superseded; security fixes only |
+| `1.2.x` | Supported with security and defect fixes |
+| `1.1.x` | Superseded; security fixes only |
+| `1.0.x` | Unsupported |
 | `< 1.0` | Unsupported |
 
-The latest commit on `main` contains development changes and is not a stable release substitute. Python 3.11–3.13 are the target runtime versions; local v1.1.0 verification was performed on Python 3.12.
+The latest commit on `main` contains development changes and is not a stable release substitute. Python 3.11–3.13 are the target runtime versions; local v1.2.0 verification was performed on Python 3.12.
 
 ## Reporting a vulnerability
 

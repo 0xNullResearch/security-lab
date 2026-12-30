@@ -2,6 +2,24 @@
 
 Notable changes are documented here. The project follows [Semantic Versioning](https://semver.org/) and uses English [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
 
+## [1.2.0] - 2026-12-30
+
+### Added
+
+- SARIF 2.1.0 export with rule metadata, severity mapping, deterministic fingerprints, and baseline summaries.
+- `--sarif` and `--sarif-location` CLI options with atomic writes, symbolic-link rejection, and a 1 MiB output limit.
+- Composite GitHub Action with optional Code Scanning upload and threshold-preserving exit behavior.
+- Trusted-main Code Scanning workflow, pull-request generation checks, and fork-safe upload defaults.
+- Loopback-only demo server, Nginx defensive-header snippet, real JSON/SARIF demo artifacts, and integration documentation.
+- Forty-two deterministic tests, including offline validation against the official OASIS SARIF schema.
+
+### Security
+
+- Repository alert anchors reject absolute paths, parent traversal, Windows paths, and URLs.
+- Action inputs are passed through environment variables rather than interpolated into shell commands.
+- Code Scanning upload is disabled for pull-request generation tests; `pull_request_target` is not used.
+- Runtime remains standard-library-only; `jsonschema` is development-only.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

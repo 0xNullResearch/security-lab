@@ -1,0 +1,127 @@
+name: "0xNull HTTP Headers Audit"
+description: "Audit authorized HTTP security headers, emit JSON and SARIF, and optionally upload Code Scanning alerts."
+author: "0xNull"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  target:
+    description: "Authorized HTTP(S) URL to audit."
+    required: true
+  location:
+    description: "Repository-relative file used as the Code Scanning alert anchor."
+    required: true
+    default: "README.md"
+  timeout:
+    description: "Network timeout in seconds, from greater than 0 through 60."
+    required: true
+    default: "10"
+  fail-on:
+    description: "Failure threshold: never, high, medium, or low."
+    required: true
+    default: "never"
+  allow-private:
+    description: "Allow private or loopback targets only in an owned lab: true or false."
+    required: true
+    default: "false"
+  upload:
+    description: "Upload SARIF to GitHub Code Scanning: true or false."
+    required: true
+    default: "true"
+  category:
+    description: "Code Scanning analysis category."
+    required: true
+    default: "0xnull-http-headers"
+  python-version:
+    description: "Python version used to execute the stdlib-only audit."
+    required: true
+    default: "3.12"
+
+outputs:
+  exit_code:
+    description: "Audit exit code: 0 completed, 1 threshold reached, 2 operational error."
+    value: ${{ steps.scan.outputs.exit_code }}
+  sarif_file:
+    description: "Generated SARIF 2.1.0 report path."
+    value: ${{ steps.scan.outputs.sarif_file }}
+  json_file:
+    description: "Generated JSON report path."
+    value: ${{ steps.scan.outputs.json_file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Prepare Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Generate JSON and SARIF reports
+      id: scan
+      shell: bash
+      env:
+        TARGET_URL: ${{ inputs.target }}
+        SARIF_LOCATION: ${{ inputs.location }}
+        REQUEST_TIMEOUT: ${{ inputs.timeout }}
+        FAIL_THRESHOLD: ${{ inputs.fail-on }}
+        ALLOW_PRIVATE: ${{ inputs.allow-private }}
+      run: |
+        set -euo pipefail
+        case "$ALLOW_PRIVATE" in
+          true) private_option=(--allow-private) ;;
+          false) private_option=() ;;
+          *)
+            echo "allow-private must be true or false"
+            exit 2
+            ;;
+        esac
+        case "$FAIL_THRESHOLD" in
+          never|high|medium|low) ;;
+          *)
+            echo "fail-on must be never, high, medium, or low"
+            exit 2
+            ;;
+        esac
+        report_dir=$(mktemp -d "${RUNNER_TEMP}/0xnull-audit.XXXXXXXX")
+        sarif_file="$report_dir/report.sarif"
+        json_file="$report_dir/report.json"
+        arguments=(
+          "$TARGET_URL"
+          --timeout "$REQUEST_TIMEOUT"
+          --fail-on "$FAIL_THRESHOLD"
+          --json
+          --sarif "$sarif_file"
+          --sarif-location "$SARIF_LOCATION"
+        )
+        arguments+=("${private_option[@]}")
+        set +e
+        python "${{ github.action_path }}/tools/http_headers_audit.py" \
+          "${arguments[@]}" >"$json_file"
+        status=$?
+        set -e
+        {
+          echo "exit_code=$status"
+          echo "sarif_file=$sarif_file"
+          echo "json_file=$json_file"
+        } >>"$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Upload SARIF to Code Scanning
+      if: always() && inputs.upload == 'true' && (steps.scan.outputs.exit_code == '0' || steps.scan.outputs.exit_code == '1')
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif_file }}
+        category: ${{ inputs.category }}
+
+    - name: Return the audit result
+      if: always()
+      shell: bash
+      env:
+        AUDIT_EXIT_CODE: ${{ steps.scan.outputs.exit_code }}
+      run: |
+        set -euo pipefail
+        case "$AUDIT_EXIT_CODE" in
+          0|1|2) exit "$AUDIT_EXIT_CODE" ;;
+          *) exit 2 ;;
+        esac

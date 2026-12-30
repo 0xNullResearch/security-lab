@@ -1,0 +1,96 @@
+name: Code Scanning
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the loopback-only demo server
+        shell: bash
+        run: |
+          set -euo pipefail
+          ready_file="$RUNNER_TEMP/0xnull-demo-url"
+          rm -f "$ready_file"
+          python examples/local_demo.py --port 0 --ready-file "$ready_file" \
+            >"$RUNNER_TEMP/0xnull-demo-server.log" 2>&1 &
+          echo "DEMO_PID=$!" >>"$GITHUB_ENV"
+          for _ in $(seq 1 30); do
+            if [[ -s "$ready_file" ]]; then
+              echo "DEMO_TARGET=$(cat "$ready_file")/insecure" >>"$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Demo server did not become ready"
+          exit 1
+
+      - name: Exercise the composite action and upload on trusted main runs
+        id: demo
+        uses: ./
+        with:
+          target: ${{ env.DEMO_TARGET }}
+          location: examples/nginx-headers.conf
+          allow-private: true
+          fail-on: never
+          upload: ${{ github.event_name != 'pull_request' }}
+          category: local-http-header-demo
+
+      - name: Verify SARIF upload also works before a threshold failure
+        id: threshold
+        continue-on-error: true
+        uses: ./
+        with:
+          target: ${{ env.DEMO_TARGET }}
+          location: examples/nginx-headers.conf
+          allow-private: true
+          fail-on: medium
+          upload: false
+
+      - name: Validate reports and the threshold contract
+        shell: bash
+        env:
+          THRESHOLD_EXIT_CODE: ${{ steps.threshold.outputs.exit_code }}
+          SARIF_FILE: ${{ steps.demo.outputs.sarif_file }}
+          JSON_FILE: ${{ steps.demo.outputs.json_file }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+
+          assert os.environ["THRESHOLD_EXIT_CODE"] == "1"
+          with open(os.environ["SARIF_FILE"], encoding="utf-8") as handle:
+              sarif = json.load(handle)
+          with open(os.environ["JSON_FILE"], encoding="utf-8") as handle:
+              report = json.load(handle)
+          results = sarif["runs"][0]["results"]
+          assert sarif["version"] == "2.1.0"
+          assert results
+          assert report["status_code"] == 200
+          assert any(item["ruleId"] == "content_security_policy" for item in results)
+          assert all(item.get("partialFingerprints") for item in results)
+          print(f"PASS: composite action produced {len(results)} SARIF results")
+          print("PASS: threshold exit code 1 was returned after report generation")
+          PY
+
+      - name: Stop the demo server
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${DEMO_PID:-}" ]]; then
+            kill "$DEMO_PID" 2>/dev/null || true
+          fi

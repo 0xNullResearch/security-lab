@@ -26,6 +26,7 @@ if __package__:
         load_baseline,
         save_baseline,
     )
+    from .sarif_report import TOOL_VERSION, SarifError, save_sarif
 else:
     from findings_baseline import (
         DEFAULT_BASELINE_MAX_AGE_DAYS,
@@ -38,11 +39,12 @@ else:
         load_baseline,
         save_baseline,
     )
+    from sarif_report import TOOL_VERSION, SarifError, save_sarif
 
 SEVERITY_ORDER: dict[str, int] = {"never": 99, "high": 3, "medium": 2, "low": 1, "info": 0}
 MAX_BODY_BYTES = 1024
 MAX_REDIRECTS = 5
-USER_AGENT = "0xNull-Security-Lab/1.1 (+authorized-header-audit)"
+USER_AGENT = f"0xNull-Security-Lab/{TOOL_VERSION} (+authorized-header-audit)"
 
 
 class AuditError(ValueError):
@@ -323,6 +325,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--timeout", type=float, default=10.0, help="Request timeout in seconds (max 60)"
     )
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    parser.add_argument("--sarif", metavar="PATH", help="Atomically write a SARIF 2.1.0 report")
+    parser.add_argument(
+        "--sarif-location",
+        default="README.md",
+        metavar="PATH",
+        help="Repository-relative file used to anchor SARIF alerts (default README.md)",
+    )
     parser.add_argument(
         "--allow-private",
         action="store_true",
@@ -352,6 +361,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.fail_on_new != "never" and not args.baseline:
         print("error: --fail-on-new requires --baseline", file=sys.stderr)
         return 2
+    if args.sarif_location != "README.md" and not args.sarif:
+        print("error: --sarif-location requires --sarif", file=sys.stderr)
+        return 2
     try:
         baseline = (
             load_baseline(
@@ -366,7 +378,14 @@ def main(argv: list[str] | None = None) -> int:
         comparison = compare_findings(baseline, result.findings) if baseline else None
         if args.save_baseline:
             save_baseline(args.save_baseline, result)
-    except (AuditError, BaselineError) as exc:
+        if args.sarif:
+            save_sarif(
+                args.sarif,
+                result,
+                location=args.sarif_location,
+                comparison=comparison,
+            )
+    except (AuditError, BaselineError, SarifError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
