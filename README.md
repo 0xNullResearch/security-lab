@@ -160,13 +160,14 @@ python3 -m pip install -r requirements-dev.txt
 python3 -m compileall -q tools tests
 python3 -m ruff format --check .
 python3 -m ruff check .
+zizmor .github/workflows action.yml
 python3 -m coverage run -m pytest
 python3 -m coverage report
 python3 -m pip_audit --requirement requirements-dev.txt
 git diff --check
 ```
 
-Local verification on 2026-12-30: **47 tests passed** on Python 3.12, **88% branch coverage** for `tools` against an enforced **80% minimum**, and Ruff lint and format checks passed. Official-schema validation and demo evidence are recorded in the [v1.2.1 release notes](docs/releases/v1.2.1.md). See [supported versions](SECURITY.md#supported-versions).
+Local verification on 2026-12-30: **47 tests passed** on Python 3.12, **88% branch coverage** for `tools` against an enforced **80% minimum**, and Ruff lint, format, and Zizmor GitHub Actions security checks passed. Official-schema validation and demo evidence are recorded in the [v1.2.1 release notes](docs/releases/v1.2.1.md). See [supported versions](SECURITY.md#supported-versions).
 
 ## Scope and responsible use
 

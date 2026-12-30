@@ -29,6 +29,7 @@ jobs:
       - run: python -m compileall -q tools tests
       - run: python -m ruff format --check .
       - run: python -m ruff check .
+      - run: zizmor .github/workflows action.yml
       - run: python -m coverage run -m pytest
       - run: python -m coverage report
       - run: python -m pip_audit --requirement requirements-dev.txt
