@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "0xNull HTTP Headers Audit",
+          "version": "1.2.0",
+          "informationUri": "https://github.com/0xNullResearch/security-lab",
+          "rules": [
+            {
+              "id": "content_security_policy",
+              "name": "content_security_policy",
+              "shortDescription": {
+                "text": "Missing Content-Security-Policy"
+              },
+              "fullDescription": {
+                "text": "The Content-Security-Policy header is absent"
+              },
+              "helpUri": "https://github.com/0xNullResearch/security-lab#control-coverage",
+              "help": {
+                "text": "Define a restrictive CSP; start in report-only mode and remove unsafe sources. This is a passive HTTP observation, not proof of exploitability."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "precision": "high",
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "http",
+                  "headers"
+                ]
+              }
+            },
+            {
+              "id": "permissions_policy",
+              "name": "permissions_policy",
+              "shortDescription": {
+                "text": "Missing Permissions-Policy"
+              },
+              "fullDescription": {
+                "text": "The Permissions-Policy header is absent"
+              },
+              "helpUri": "https://github.com/0xNullResearch/security-lab#control-coverage",
+              "help": {
+                "text": "Disable unused browser capabilities with an explicit Permissions-Policy. This is a passive HTTP observation, not proof of exploitability."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "precision": "high",
+                "security-severity": "2.0",
+                "tags": [
+                  "security",
+                  "http",
+                  "headers"
+                ]
+              }
+            },
+            {
+              "id": "referrer_policy",
+              "name": "referrer_policy",
+              "shortDescription": {
+                "text": "Missing Referrer-Policy"
+              },
+              "fullDescription": {
+                "text": "The Referrer-Policy header is absent"
+              },
+              "helpUri": "https://github.com/0xNullResearch/security-lab#control-coverage",
+              "help": {
+                "text": "Set an explicit policy such as strict-origin-when-cross-origin. This is a passive HTTP observation, not proof of exploitability."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "precision": "high",
+                "security-severity": "2.0",
+                "tags": [
+                  "security",
+                  "http",
+                  "headers"
+                ]
+              }
+            },
+            {
+              "id": "technology_disclosure",
+              "name": "technology_disclosure",
+              "shortDescription": {
+                "text": "Server is exposed"
+              },
+              "fullDescription": {
+                "text": "Server: 0xNullLocalDemo/1.0 "
+              },
+              "helpUri": "https://github.com/0xNullResearch/security-lab#control-coverage",
+              "help": {
+                "text": "Remove unnecessary product and version details where practical. This is a passive HTTP observation, not proof of exploitability."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "precision": "high",
+                "security-severity": "0.0",
+                "tags": [
+                  "security",
+                  "http",
+                  "headers"
+                ]
+              }
+            },
+            {
+              "id": "x_content_type_options",
+              "name": "x_content_type_options",
+              "shortDescription": {
+                "text": "Missing X-Content-Type-Options"
+              },
+              "fullDescription": {
+                "text": "The X-Content-Type-Options header is absent"
+              },
+              "helpUri": "https://github.com/0xNullResearch/security-lab#control-coverage",
+              "help": {
+                "text": "Set X-Content-Type-Options: nosniff. This is a passive HTTP observation, not proof of exploitability."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "precision": "high",
+                "security-severity": "2.0",
+                "tags": [
+                  "security",
+                  "http",
+                  "headers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "columnKind": "unicodeCodePoints",
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "content_security_policy",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "Missing Content-Security-Policy. Evidence: The Content-Security-Policy header is absent. Remediation: Define a restrictive CSP; start in report-only mode and remove unsafe sources"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/nginx-headers.conf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "message": {
+                "text": "HTTP observation for http://127.0.0.1:8000/insecure. The repository file is an alert anchor, not the audited response."
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "24beb9d6fc0b2949e479a7b8671661e8ecb79505ed9766be53f93a0ca78bb924:1"
+          },
+          "properties": {
+            "target": "http://127.0.0.1:8000/insecure",
+            "finalUrl": "http://127.0.0.1:8000/insecure",
+            "severity": "medium"
+          }
+        },
+        {
+          "ruleId": "x_content_type_options",
+          "ruleIndex": 4,
+          "level": "note",
+          "message": {
+            "text": "Missing X-Content-Type-Options. Evidence: The X-Content-Type-Options header is absent. Remediation: Set X-Content-Type-Options: nosniff"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/nginx-headers.conf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "message": {
+                "text": "HTTP observation for http://127.0.0.1:8000/insecure. The repository file is an alert anchor, not the audited response."
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "d3d9a042aae75b77c9385a2c67085889ed01185fbd78dc11b3e45a180aeea0b7:1"
+          },
+          "properties": {
+            "target": "http://127.0.0.1:8000/insecure",
+            "finalUrl": "http://127.0.0.1:8000/insecure",
+            "severity": "low"
+          }
+        },
+        {
+          "ruleId": "referrer_policy",
+          "ruleIndex": 2,
+          "level": "note",
+          "message": {
+            "text": "Missing Referrer-Policy. Evidence: The Referrer-Policy header is absent. Remediation: Set an explicit policy such as strict-origin-when-cross-origin"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/nginx-headers.conf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "message": {
+                "text": "HTTP observation for http://127.0.0.1:8000/insecure. The repository file is an alert anchor, not the audited response."
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "de0a2adc21432281794a998d1574b34621a7ed5dc3f3e32d40aa3e51be5d5591:1"
+          },
+          "properties": {
+            "target": "http://127.0.0.1:8000/insecure",
+            "finalUrl": "http://127.0.0.1:8000/insecure",
+            "severity": "low"
+          }
+        },
+        {
+          "ruleId": "permissions_policy",
+          "ruleIndex": 1,
+          "level": "note",
+          "message": {
+            "text": "Missing Permissions-Policy. Evidence: The Permissions-Policy header is absent. Remediation: Disable unused browser capabilities with an explicit Permissions-Policy"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/nginx-headers.conf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "message": {
+                "text": "HTTP observation for http://127.0.0.1:8000/insecure. The repository file is an alert anchor, not the audited response."
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "56cbee19852fcacd17b578725cbf57f70359716c7c689d405f3f77bfac8dcca0:1"
+          },
+          "properties": {
+            "target": "http://127.0.0.1:8000/insecure",
+            "finalUrl": "http://127.0.0.1:8000/insecure",
+            "severity": "low"
+          }
+        },
+        {
+          "ruleId": "technology_disclosure",
+          "ruleIndex": 3,
+          "level": "note",
+          "message": {
+            "text": "Server is exposed. Evidence: Server: 0xNullLocalDemo/1.0 . Remediation: Remove unnecessary product and version details where practical"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/nginx-headers.conf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "message": {
+                "text": "HTTP observation for http://127.0.0.1:8000/insecure. The repository file is an alert anchor, not the audited response."
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "1132c41d809edb05856ce7cc93f000fd22421aab426cc0c6ca31735ab692c413:1"
+          },
+          "properties": {
+            "target": "http://127.0.0.1:8000/insecure",
+            "finalUrl": "http://127.0.0.1:8000/insecure",
+            "severity": "info"
+          }
+        }
+      ],
+      "properties": {
+        "target": "http://127.0.0.1:8000/insecure",
+        "finalUrl": "http://127.0.0.1:8000/insecure",
+        "httpStatusCode": 200,
+        "scope": "Passive HTTP response-header review only"
+      }
+    }
+  ]
+}

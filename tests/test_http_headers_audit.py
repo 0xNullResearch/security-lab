@@ -244,3 +244,39 @@ def test_fail_on_new_requires_a_baseline_without_making_a_request(
 
     assert exit_code == 2
     assert "--fail-on-new requires --baseline" in capsys.readouterr().err
+
+
+def test_cli_writes_sarif_while_preserving_json_stdout(
+    lab_url: str, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sarif_path = tmp_path / "report.sarif"
+
+    exit_code = main(
+        [
+            lab_url,
+            "--allow-private",
+            "--json",
+            "--sarif",
+            str(sarif_path),
+            "--sarif-location",
+            "examples/nginx-headers.conf",
+        ]
+    )
+    json_output = json.loads(capsys.readouterr().out)
+    sarif_output = json.loads(sarif_path.read_text(encoding="utf-8"))
+
+    assert exit_code == 0
+    assert json_output["status_code"] == 200
+    assert sarif_output["version"] == "2.1.0"
+    assert sarif_output["runs"][0]["results"]
+    location = sarif_output["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+    assert location["artifactLocation"]["uri"] == "examples/nginx-headers.conf"
+
+
+def test_sarif_location_requires_sarif_without_making_a_request(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = main(["https://example.com", "--sarif-location", "deploy/nginx.conf"])
+
+    assert exit_code == 2
+    assert "--sarif-location requires --sarif" in capsys.readouterr().err
