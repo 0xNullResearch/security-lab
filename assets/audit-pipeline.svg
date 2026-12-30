@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="400" viewBox="0 0 1500 400" role="img" aria-labelledby="title desc">
+  <title id="title">HTTP header audit — request pipeline</title>
+  <desc id="desc">Six defensive stages from URL input to structured output, with redirect, DNS, TLS, response-size, and offline-test controls.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#101e38" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#2382ff"/>
+    </marker>
+    <style>
+      .sans { font-family: Arial, Helvetica, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+      .card { fill: #071126; stroke: #1c3153; stroke-width: 1.5; }
+      .step { fill: #8b9bb5; font-size: 14px; letter-spacing: 2px; }
+      .title { fill: #f2f6fc; font-size: 20px; font-weight: 700; }
+      .copy { fill: #b4c1d4; font-size: 15px; }
+    </style>
+  </defs>
+  <rect width="1500" height="400" rx="22" fill="#050e20"/>
+  <rect width="1500" height="400" rx="22" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1498" height="398" rx="21" fill="none" stroke="#1c3153" stroke-width="2"/>
+  <text x="50" y="52" class="mono step">HTTP HEADER AUDIT / DEFENSIVE REQUEST PIPELINE</text>
+  <text x="50" y="88" class="sans" fill="#f2f6fc" font-size="30" font-weight="700">Validate first. Inspect passively. Report reproducibly.</text>
+
+  <g stroke="#2382ff" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M260 210H280"/>
+    <path d="M495 210H515"/>
+    <path d="M730 210H750"/>
+    <path d="M965 210H985"/>
+    <path d="M1200 210H1220"/>
+  </g>
+
+  <g transform="translate(50 125)">
+    <rect width="210" height="170" rx="12" class="card"/>
+    <text x="18" y="30" class="mono step">01 / INPUT</text>
+    <text x="18" y="66" class="sans title">Target URL</text>
+    <text x="18" y="98" class="sans copy">HTTP / HTTPS only</text>
+    <text x="18" y="122" class="sans copy">No URL credentials</text>
+    <text x="18" y="146" class="sans copy">Timeout: 0–60 s</text>
+  </g>
+  <g transform="translate(285 125)">
+    <rect width="210" height="170" rx="12" class="card"/>
+    <text x="18" y="30" class="mono step">02 / RESOLVE</text>
+    <text x="18" y="66" class="sans title">DNS + IP</text>
+    <text x="18" y="98" class="sans copy">Hostname validation</text>
+    <text x="18" y="122" class="sans copy">Non-public blocked</text>
+    <text x="18" y="146" class="sans copy">Explicit lab override</text>
+  </g>
+  <g transform="translate(520 125)">
+    <rect width="210" height="170" rx="12" class="card"/>
+    <text x="18" y="30" class="mono step">03 / REQUEST</text>
+    <text x="18" y="66" class="sans title">Transport</text>
+    <text x="18" y="98" class="sans copy">TLS verification</text>
+    <text x="18" y="122" class="sans copy">Bounded timeout</text>
+    <text x="18" y="146" class="sans copy">No response execution</text>
+  </g>
+  <g transform="translate(755 125)">
+    <rect width="210" height="170" rx="12" class="card"/>
+    <text x="18" y="30" class="mono step">04 / REDIRECT</text>
+    <text x="18" y="66" class="sans title">Revalidate</text>
+    <text x="18" y="98" class="sans copy">Every redirect target</text>
+    <text x="18" y="122" class="sans copy">Maximum 5 hops</text>
+    <text x="18" y="146" class="sans copy">Same IP policy</text>
+  </g>
+  <g transform="translate(990 125)">
+    <rect width="210" height="170" rx="12" class="card"/>
+    <text x="18" y="30" class="mono step">05 / INSPECT</text>
+    <text x="18" y="66" class="sans title">Response</text>
+    <text x="18" y="98" class="sans copy">Security headers</text>
+    <text x="18" y="122" class="sans copy">Cookie attributes</text>
+    <text x="18" y="146" class="sans copy">Body capped at 1 KiB</text>
+  </g>
+  <g transform="translate(1225 125)">
+    <rect width="210" height="170" rx="12" class="card"/>
+    <text x="18" y="30" class="mono step">06 / REPORT</text>
+    <text x="18" y="66" class="sans title">Output</text>
+    <text x="18" y="98" class="sans copy">Human / JSON</text>
+    <text x="18" y="122" class="sans copy">Severity findings</text>
+    <text x="18" y="146" class="sans copy">CI-friendly exit code</text>
+  </g>
+
+  <g class="mono" font-size="15">
+    <rect x="50" y="326" width="278" height="40" rx="8" fill="#071126" stroke="#1c3153"/>
+    <text x="68" y="351" fill="#7fb3ff">MAX_REDIRECTS = 5</text>
+    <rect x="348" y="326" width="314" height="40" rx="8" fill="#071126" stroke="#1c3153"/>
+    <text x="366" y="351" fill="#7fb3ff">MAX_BODY_BYTES = 1024</text>
+    <rect x="682" y="326" width="338" height="40" rx="8" fill="#071126" stroke="#1c3153"/>
+    <text x="700" y="351" fill="#7fb3ff">TLS VERIFICATION = ON</text>
+    <rect x="1040" y="326" width="395" height="40" rx="8" fill="#071126" stroke="#1c3153"/>
+    <text x="1058" y="351" fill="#7fb3ff">13 OFFLINE TESTS / DETERMINISTIC</text>
+  </g>
+</svg>

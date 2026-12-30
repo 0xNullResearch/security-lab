@@ -18,6 +18,23 @@ Small, reproducible security tools and notes from **0xNull**. Built for learning
 
 The header audit validates every redirect, blocks non-public IP addresses by default, uses certificate validation and timeouts, and never executes response content. `--allow-private` is an explicit override for your own lab.
 
+## Audit pipeline
+
+![HTTP header audit request pipeline and defensive controls](assets/audit-pipeline.svg)
+
+### Control coverage
+
+| Area | Implemented checks |
+| :--- | :--- |
+| **Target and network safety** | HTTP/HTTPS-only targets, credential rejection, hostname and port validation, DNS resolution, non-public IP blocking, redirect revalidation |
+| **Transport** | Standard TLS certificate verification, bounded timeout, maximum five redirects, response body capped at 1024 bytes |
+| **Browser security controls** | Content-Security-Policy, `unsafe-eval`, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy |
+| **Cookies** | `Secure`, `HttpOnly`, and `SameSite` attributes |
+| **Information disclosure** | `Server` and `X-Powered-By` observations |
+| **Reporting** | Human-readable and JSON output, severity findings, configurable failure threshold |
+
+This is a passive header baseline, not proof that an application is secure or vulnerable.
+
 ## Quick start
 
 Requirements: Python 3.11+; no runtime dependencies.
@@ -60,7 +77,7 @@ ruff check .
 pytest
 ```
 
-Local verification before publication: **13 tests passed** on Python 3.12, with Ruff lint and format checks passing. A smoke test against `https://example.com` returned HTTP 200 and valid JSON. This is a header baseline, not proof that an application is secure or vulnerable.
+Local verification before publication: **13 tests passed** on Python 3.12, with Ruff lint and format checks passing. A smoke test against `https://example.com` returned HTTP 200 and valid JSON.
 
 ## Scope and responsible use
 
