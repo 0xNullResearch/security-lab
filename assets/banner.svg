@@ -1,24 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="420" viewBox="0 0 1500 420" role="img" aria-labelledby="title desc">
   <title id="title">0xNull Security Lab</title>
-  <desc id="desc">Authorized security tools. Scope, reproduce, document, remediate.</desc>
+  <desc id="desc">Cobalt Core identity. Authorized security tools. Scope, reproduce, document, remediate.</desc>
   <defs>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0H0V40" fill="none" stroke="#1a211d" stroke-width="1"/>
+      <path d="M40 0H0V40" fill="none" stroke="#101e38" stroke-width="1"/>
     </pattern>
+    <linearGradient id="cobalt" x1="0" y1="0" x2="0.82" y2="1">
+      <stop offset="0" stop-color="#2382ff"/>
+      <stop offset="0.55" stop-color="#1267ed"/>
+      <stop offset="1" stop-color="#0d50c7"/>
+    </linearGradient>
+    <g id="core-mark">
+      <path d="M236 346 512 166v125L327 414v167l185 116v158L236 646Z" fill="url(#cobalt)"/>
+      <path d="m613 264 176 112v299L512 855V736l185-124V445L516 328Z" fill="url(#cobalt)"/>
+      <path d="M327 414 512 327l185 118v167L512 697 327 581Z" fill="#071126"/>
+      <path d="m384 482-57 30 57 30Zm256 0 57 30-57 30Z" fill="#91a0b5"/>
+      <path d="M512 377 618 445v134l-106 67-106-67V445Zm0 93-51 34v49l51 33 51-33v-49Z" fill="#f2f6fc" fill-rule="evenodd"/>
+      <path d="M500 378h24v61l-12 8-12-8Zm0 205 12 8 12-8v62h-24Z" fill="#071126"/>
+    </g>
   </defs>
-  <rect width="1500" height="420" rx="22" fill="#090d0b"/>
+  <rect width="1500" height="420" rx="22" fill="#050e20"/>
   <rect width="1500" height="420" rx="22" fill="url(#grid)"/>
-  <rect x="1" y="1" width="1498" height="418" rx="21" fill="none" stroke="#2a352e" stroke-width="2"/>
-  <path d="M34 74V34H74M1426 34h40v40M34 346v40h40M1466 346v40h-40" fill="none" stroke="#b7ef36" stroke-width="4"/>
-  <g transform="translate(105 90)" fill="none" stroke="#b7ef36" stroke-width="18" stroke-linejoin="bevel">
-    <path d="M70 0h40l28 28v54M194 0h40l28 28v110l-28 28h-40M138 220H98l-28-28V82"/>
-    <path d="M70 220H30L2 192V82L30 54" opacity="0.32"/>
-    <path d="M84 104l34 28-34 28" stroke-width="12"/>
-    <path d="M139 160h45" stroke="#35d0d8" stroke-width="12"/>
-  </g>
-  <text x="450" y="104" fill="#829188" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="20" letter-spacing="5">0xNULL / AUTHORIZED SECURITY RESEARCH</text>
-  <text x="444" y="216" fill="#edf5ef" font-family="Arial,Helvetica,sans-serif" font-size="92" font-weight="700" letter-spacing="-3">Security <tspan fill="#b7ef36">Lab</tspan></text>
-  <text x="450" y="276" fill="#b4c0b7" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="24">scope &gt; reproduce &gt; document &gt; remediate</text>
-  <rect x="450" y="319" width="624" height="2" fill="#2a352e"/>
-  <text x="450" y="358" fill="#35d0d8" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="18" letter-spacing="2">APPSEC · WEB · MOBILE · DEFENSIVE REVIEW</text>
+  <rect x="1" y="1" width="1498" height="418" rx="21" fill="none" stroke="#1c3153" stroke-width="2"/>
+  <path d="M34 74V34H74M1426 34h40v40M34 346v40h40M1466 346v40h-40" fill="none" stroke="#2382ff" stroke-width="4"/>
+  <use href="#core-mark" transform="translate(65 28) scale(.38)"/>
+  <text x="450" y="104" fill="#8b9bb5" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="20" letter-spacing="5">0xNULL / AUTHORIZED SECURITY RESEARCH</text>
+  <text x="444" y="216" fill="#f2f6fc" font-family="Arial,Helvetica,sans-serif" font-size="92" font-weight="700" letter-spacing="-3">Security <tspan fill="#2382ff">Lab</tspan></text>
+  <text x="450" y="276" fill="#b4c1d4" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="24">scope &gt; reproduce &gt; document &gt; remediate</text>
+  <rect x="450" y="319" width="624" height="2" fill="#1c3153"/>
+  <text x="450" y="358" fill="#7fb3ff" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="18" letter-spacing="2">APPSEC · WEB · MOBILE · DEFENSIVE REVIEW</text>
 </svg>
