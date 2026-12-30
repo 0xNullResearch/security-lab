@@ -41,7 +41,7 @@ jobs:
 
       - name: Exercise the composite action and upload on trusted main runs
         id: demo
-        uses: ./
+        uses: $/...
         with:
           target: ${{ env.DEMO_TARGET }}
           location: examples/nginx-headers.conf
@@ -53,7 +53,7 @@ jobs:
       - name: Verify SARIF upload also works before a threshold failure
         id: threshold
         continue-on-error: true
-        uses: ./
+        uses: $/...
         with:
           target: ${{ env.DEMO_TARGET }}
           location: examples/nginx-headers.conf

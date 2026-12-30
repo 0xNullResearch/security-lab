@@ -2,6 +2,13 @@
 
 Notable changes are documented here. The project follows [Semantic Versioning](https://semver.org/) and uses English [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
 
+## [Unreleased]
+
+### Security
+
+- Added pinned Zizmor analysis for repository workflows and the composite Action.
+- Replaced local Action references with GitHub's dedicated self-repository syntax.
+
 ## [1.2.1] - 2026-12-30
 
 ### Fixed
