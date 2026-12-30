@@ -1,0 +1,38 @@
+# Contributing
+
+## Workflow
+
+```bash
+git switch main
+git pull --ff-only
+git switch -c feat/header-audit-rule
+python3 -m pip install -r requirements-dev.txt
+```
+
+Keep modules small and dependency-free unless a dependency materially improves correctness. Add tests for success, malformed input, timeouts, redirects, and security boundaries. Use only local fixtures or explicitly authorized targets.
+
+## Acceptance checks
+
+```bash
+python3 -m compileall -q tools tests
+ruff format --check .
+ruff check .
+pytest
+git diff --check
+```
+
+Never commit `.env`, credentials, cookies, tokens, private keys, captured traffic, or identifying lab data. Put generated reports under `reports/`, which is ignored by Git.
+
+## Commits
+
+Use English Conventional Commits:
+
+```text
+feat: add csp directive analysis
+fix: reject redirects to private addresses
+docs: clarify authorized lab setup
+test: cover malformed set-cookie headers
+sec: enforce tls certificate validation
+```
+
+Open a pull request and inspect the complete diff and local verification output before merging.
