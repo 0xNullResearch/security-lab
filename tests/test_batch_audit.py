@@ -353,3 +353,55 @@ def test_malformed_target_url_isolated_without_losing_successful_results(
         "status": "error",
         "error": "The target URL is invalid",
     }
+
+
+def test_symlinked_parent_aliases_cannot_hide_shared_baseline_output(tmp_path) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(real, target_is_directory=True)
+    config = tmp_path / "targets.json"
+    write_config(
+        config,
+        [
+            {
+                "name": "first",
+                "url": "https://example.com",
+                "save_baseline": "real/shared.json",
+            },
+            {
+                "name": "second",
+                "url": "https://example.org",
+                "save_baseline": "alias/shared.json",
+            },
+        ],
+    )
+
+    with pytest.raises(BatchError, match="share a baseline output"):
+        load_targets(config)
+
+
+def test_symlinked_parent_aliases_cannot_hide_baseline_read_write_collision(tmp_path) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(real, target_is_directory=True)
+    config = tmp_path / "targets.json"
+    write_config(
+        config,
+        [
+            {
+                "name": "writer",
+                "url": "https://example.com",
+                "save_baseline": "real/shared.json",
+            },
+            {
+                "name": "reader",
+                "url": "https://example.org",
+                "baseline": "alias/shared.json",
+            },
+        ],
+    )
+
+    with pytest.raises(BatchError, match="writes the baseline read by"):
+        load_targets(config)

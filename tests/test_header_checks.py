@@ -43,6 +43,8 @@ def test_hardened_https_response_has_no_security_findings() -> None:
     ("value", "expected_rule"),
     [
         ("max-age=31536000", "no-finding"),
+        ('max-age="31536000"', "no-finding"),
+        ('max-age="31536000', "hsts_invalid"),
         ("max-age=3600", "hsts_max_age"),
         ("max-age=0", "hsts_disabled"),
         ("includeSubDomains", "hsts_invalid"),
@@ -99,6 +101,26 @@ def test_duplicate_csp_directive_cannot_hide_unsafe_inline() -> None:
     )
 
     assert "csp_unsafe_inline" in rules(headers)
+
+
+def test_explicit_script_src_overrides_default_src_but_fallback_still_applies() -> None:
+    override = make_headers(**HARDENED_HEADERS)
+    override.replace_header(
+        "Content-Security-Policy",
+        "default-src 'self' 'unsafe-inline' 'unsafe-eval'; script-src 'self'",
+    )
+    fallback = make_headers(**HARDENED_HEADERS)
+    fallback.replace_header(
+        "Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    )
+
+    override_rules = rules(override)
+    fallback_rules = rules(fallback)
+
+    assert "csp_unsafe_inline" not in override_rules
+    assert "csp_unsafe_eval" not in override_rules
+    assert "csp_unsafe_inline" in fallback_rules
+    assert "csp_unsafe_eval" in fallback_rules
 
 
 def test_cookie_prefixes_and_samesite_none_are_validated() -> None:

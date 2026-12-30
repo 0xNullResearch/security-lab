@@ -98,6 +98,13 @@ def _config_path(value: object, parent: Path, field: str) -> Path:
     return path if path.is_absolute() else parent / path
 
 
+def _path_identity(path: Path) -> str:
+    try:
+        return os.path.normcase(str(path.resolve(strict=False)))
+    except (OSError, RuntimeError) as exc:
+        raise BatchError(f"Cannot resolve baseline path: {path}") from exc
+
+
 def load_targets(path: str | Path) -> list[TargetSpec]:
     """Load and strictly validate a bounded schema-v1 targets document."""
     config_path = Path(path)
@@ -175,7 +182,7 @@ def load_targets(path: str | Path) -> list[TargetSpec]:
     for target in targets:
         if target.save_baseline is None:
             continue
-        identity = os.path.abspath(target.save_baseline)
+        identity = _path_identity(target.save_baseline)
         if identity in write_paths:
             raise BatchError(
                 f"Targets {write_paths[identity]} and {target.name} share a baseline output"
@@ -186,7 +193,7 @@ def load_targets(path: str | Path) -> list[TargetSpec]:
                 for other in targets
                 if other.name != target.name
                 and other.baseline is not None
-                and os.path.abspath(other.baseline) == identity
+                and _path_identity(other.baseline) == identity
             ),
             None,
         )

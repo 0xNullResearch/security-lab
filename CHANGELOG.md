@@ -13,7 +13,7 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 - Baseline-aware Action inputs, finding-count outputs, optional JSON/SARIF/Markdown artifacts, and pinned `actions/upload-artifact` v7.0.2.
 - Semantic CSP, HSTS, clickjacking, cookie-prefix, SameSite=None, invalid-header, and wildcard-credentialed CORS checks with a complete rule reference.
 - Installable wheel metadata and `0xnull-headers` / `0xnull-headers-batch` console entrypoints.
-- Ninety-five deterministic tests with 91% branch coverage and local wheel installation verification.
+- One hundred deterministic tests with 91% branch coverage and local wheel installation verification.
 
 ### Changed
 
@@ -28,6 +28,8 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 - CSP parsing preserves the first occurrence of each directive, matching browser behavior.
 - HSTS parsing accepts only bounded ASCII digits and converts invalid values into findings instead of crashes.
 - Markdown summaries neutralize response-controlled image/link delimiters in addition to HTML, table, and code-span characters.
+- CSP `default-src` is now evaluated only when `script-src` is absent, and quoted HSTS `max-age` values are unescaped before bounded numeric validation.
+- Baseline collision checks resolve parent-directory aliases before parallel target execution.
 
 ### Security
 

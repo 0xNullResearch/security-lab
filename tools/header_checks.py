@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import urlsplit
 
@@ -51,33 +52,33 @@ def _evaluate_csp(headers: object) -> tuple[list[Finding], bool]:
     parsed_policies = [_csp_directives(policy) for policy in policies]
     has_frame_ancestors = any("frame-ancestors" in policy for policy in parsed_policies)
     for policy in parsed_policies:
-        for directive_name in ("script-src", "default-src"):
-            values = policy.get(directive_name, [])
-            if "'unsafe-eval'" in values:
-                findings.append(
-                    _finding(
-                        "csp_unsafe_eval",
-                        "medium",
-                        "CSP allows unsafe-eval",
-                        f"{directive_name} contains 'unsafe-eval'",
-                        "Remove unsafe-eval and refactor code that depends on string evaluation",
-                    )
+        directive_name = "script-src" if "script-src" in policy else "default-src"
+        values = policy.get(directive_name, [])
+        if "'unsafe-eval'" in values:
+            findings.append(
+                _finding(
+                    "csp_unsafe_eval",
+                    "medium",
+                    "CSP allows unsafe-eval",
+                    f"{directive_name} contains 'unsafe-eval'",
+                    "Remove unsafe-eval and refactor code that depends on string evaluation",
                 )
-            has_nonce_or_hash = any(
-                value.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
-                or value == "'strict-dynamic'"
-                for value in values
             )
-            if "'unsafe-inline'" in values and not has_nonce_or_hash:
-                findings.append(
-                    _finding(
-                        "csp_unsafe_inline",
-                        "low",
-                        "CSP allows inline script without a nonce or hash",
-                        f"{directive_name} contains 'unsafe-inline'",
-                        "Prefer nonces or hashes and remove unsafe-inline where practical",
-                    )
+        has_nonce_or_hash = any(
+            value.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
+            or value == "'strict-dynamic'"
+            for value in values
+        )
+        if "'unsafe-inline'" in values and not has_nonce_or_hash:
+            findings.append(
+                _finding(
+                    "csp_unsafe_inline",
+                    "low",
+                    "CSP allows inline script without a nonce or hash",
+                    f"{directive_name} contains 'unsafe-inline'",
+                    "Prefer nonces or hashes and remove unsafe-inline where practical",
                 )
+            )
 
     if not any("base-uri" in policy for policy in parsed_policies):
         findings.append(
@@ -120,6 +121,8 @@ def _evaluate_hsts(url_scheme: str, headers: object) -> list[Finding]:
         item.split("=", 1)[1].strip() for item in directives if item.startswith("max-age=")
     ]
     raw_max_age = max_age_values[0] if len(max_age_values) == 1 else ""
+    if len(raw_max_age) >= 2 and raw_max_age.startswith('"') and raw_max_age.endswith('"'):
+        raw_max_age = re.sub(r"\\(.)", r"\1", raw_max_age[1:-1])
     if not raw_max_age.isascii() or not raw_max_age.isdigit() or not 1 <= len(raw_max_age) <= 10:
         return [
             _finding(
