@@ -4,9 +4,9 @@
 
 Small, reproducible security tools and notes from **0xNull**. Built for learning, defensive review, and explicitly authorized labs.
 
-[![Tests: 13 passed](https://img.shields.io/badge/Local_tests-13_passed-b7ef36)](#development)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-0b0f0d?logo=python&logoColor=b7ef36)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-b7ef36)](#contributing-and-license)
+[![Tests: 13 passed](https://img.shields.io/badge/Local_tests-13_passed-1267ed)](#development)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-050e20?logo=python&logoColor=7fb3ff)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1267ed)](#contributing-and-license)
 
 ## Included
 
