@@ -1,0 +1,27 @@
+# Changelog
+
+Notable changes are documented here. The project follows [Semantic Versioning](https://semver.org/) and uses English [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
+
+## [1.0.0] - 2026-12-30
+
+### Added
+
+- Passive HTTP security-header and cookie-attribute audit with human-readable and JSON reports.
+- Configurable failure thresholds, bounded timeouts, a five-redirect limit, and a 1024-byte response-body cap.
+- Thirteen deterministic unit tests using a local threading HTTP server.
+- Audit-pipeline diagram, control-coverage documentation, lab-report template, and isolated mobile-research checklist.
+- Real `example.com` JSON report and documented local verification evidence.
+- Pinned development tooling for pytest, Ruff, branch coverage, and dependency auditing.
+
+### Security
+
+- HTTP/HTTPS-only targets with credential, hostname, port, and DNS validation.
+- Non-public IP addresses blocked by default, including every redirect target; `--allow-private` is an explicit lab override.
+- Standard TLS certificate verification; response content is never executed.
+- Security policy with supported versions and private vulnerability-reporting instructions.
+
+### Known limitations
+
+- Header and cookie observations establish neither exploitability nor application security.
+- Only Python 3.12 was executed locally for this release; Python 3.11–3.13 are the target support matrix.
+- The captured third-party response is an example snapshot and will change over time.

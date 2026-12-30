@@ -1,0 +1,49 @@
+{
+  "target": "https://example.com",
+  "final_url": "https://example.com",
+  "status_code": 200,
+  "findings": [
+    {
+      "rule": "content_security_policy",
+      "severity": "medium",
+      "title": "Missing Content-Security-Policy",
+      "evidence": "The Content-Security-Policy header is absent",
+      "remediation": "Define a restrictive CSP; start in report-only mode and remove unsafe sources"
+    },
+    {
+      "rule": "strict_transport_security",
+      "severity": "medium",
+      "title": "Missing Strict-Transport-Security",
+      "evidence": "The Strict-Transport-Security header is absent",
+      "remediation": "Serve HSTS after verifying HTTPS across all required subdomains"
+    },
+    {
+      "rule": "x_content_type_options",
+      "severity": "low",
+      "title": "Missing X-Content-Type-Options",
+      "evidence": "The X-Content-Type-Options header is absent",
+      "remediation": "Set X-Content-Type-Options: nosniff"
+    },
+    {
+      "rule": "referrer_policy",
+      "severity": "low",
+      "title": "Missing Referrer-Policy",
+      "evidence": "The Referrer-Policy header is absent",
+      "remediation": "Set an explicit policy such as strict-origin-when-cross-origin"
+    },
+    {
+      "rule": "permissions_policy",
+      "severity": "low",
+      "title": "Missing Permissions-Policy",
+      "evidence": "The Permissions-Policy header is absent",
+      "remediation": "Disable unused browser capabilities with an explicit Permissions-Policy"
+    },
+    {
+      "rule": "technology_disclosure",
+      "severity": "info",
+      "title": "Server is exposed",
+      "evidence": "Server: cloudflare",
+      "remediation": "Remove unnecessary product and version details where practical"
+    }
+  ]
+}

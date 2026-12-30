@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible defect using synthetic or authorized lab data
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include credentials, tokens, personal data, private infrastructure, or third-party targets.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Release version or immutable commit SHA.
+      placeholder: 1.0.0 or full commit SHA
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Commands, synthetic input, expected behavior, and actual behavior.
+      placeholder: |
+        1. Run ...
+        2. Expected ...
+        3. Actual ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant redacted output
+      description: Remove secrets, personal data, internal hostnames, and identifying paths.
+      render: text
+  - type: dropdown
+    id: python
+    attributes:
+      label: Python version
+      options:
+        - "3.11"
+        - "3.12"
+        - "3.13"
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Ubuntu 24.04 LTS
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Submission checks
+      options:
+        - label: I reproduced this with synthetic data or an explicitly authorized lab.
+          required: true
+        - label: I removed secrets and identifying data from the report.
+          required: true

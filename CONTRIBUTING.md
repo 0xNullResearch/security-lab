@@ -15,9 +15,11 @@ Keep modules small and dependency-free unless a dependency materially improves c
 
 ```bash
 python3 -m compileall -q tools tests
-ruff format --check .
-ruff check .
-pytest
+python3 -m ruff format --check .
+python3 -m ruff check .
+python3 -m coverage run -m pytest
+python3 -m coverage report
+python3 -m pip_audit --requirement requirements-dev.txt
 git diff --check
 ```
 
@@ -35,4 +37,4 @@ test: cover malformed set-cookie headers
 sec: enforce tls certificate validation
 ```
 
-Open a pull request and inspect the complete diff and local verification output before merging.
+Open a pull request and inspect the diff and CI result before merging.

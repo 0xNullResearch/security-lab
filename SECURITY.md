@@ -2,7 +2,12 @@
 
 ## Supported versions
 
-Only the latest commit on `main` receives fixes.
+| Version | Status |
+| :--- | :--- |
+| `1.0.x` | Supported with security and defect fixes |
+| `< 1.0` | Unsupported |
+
+The latest commit on `main` contains development changes and is not a stable release substitute. Python 3.11–3.13 are the target runtime versions; local release verification was performed on Python 3.12.
 
 ## Reporting a vulnerability
 

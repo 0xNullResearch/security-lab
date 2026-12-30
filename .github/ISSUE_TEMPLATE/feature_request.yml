@@ -1,0 +1,37 @@
+name: Feature request
+description: Propose a defensive capability with a measurable use case
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and use case
+      description: What defensive task is difficult today, and who benefits?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe inputs, outputs, safe defaults, and failure behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable requirements and the tests that would demonstrate them.
+      placeholder: |
+        - Given ..., when ..., then ...
+        - Invalid input fails closed with ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Design boundaries
+      options:
+        - label: The proposal is defensive and limited to owned or explicitly authorized targets.
+          required: true
+        - label: I considered abuse potential, secrets handling, and safe defaults.
+          required: true
