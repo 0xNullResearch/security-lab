@@ -6,7 +6,7 @@
       "tool": {
         "driver": {
           "name": "0xNull HTTP Headers Audit",
-          "version": "1.2.0",
+          "version": "1.2.1",
           "informationUri": "https://github.com/0xNullResearch/security-lab",
           "rules": [
             {
@@ -172,7 +172,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "24beb9d6fc0b2949e479a7b8671661e8ecb79505ed9766be53f93a0ca78bb924:1"
+            "primaryLocationLineHash": "48ed480d91e8742a:1"
           },
           "properties": {
             "target": "http://127.0.0.1:8000/insecure",
@@ -203,7 +203,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "d3d9a042aae75b77c9385a2c67085889ed01185fbd78dc11b3e45a180aeea0b7:1"
+            "primaryLocationLineHash": "48ed480d91e8742a:1"
           },
           "properties": {
             "target": "http://127.0.0.1:8000/insecure",
@@ -234,7 +234,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "de0a2adc21432281794a998d1574b34621a7ed5dc3f3e32d40aa3e51be5d5591:1"
+            "primaryLocationLineHash": "48ed480d91e8742a:1"
           },
           "properties": {
             "target": "http://127.0.0.1:8000/insecure",
@@ -265,7 +265,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "56cbee19852fcacd17b578725cbf57f70359716c7c689d405f3f77bfac8dcca0:1"
+            "primaryLocationLineHash": "48ed480d91e8742a:1"
           },
           "properties": {
             "target": "http://127.0.0.1:8000/insecure",
@@ -296,7 +296,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "1132c41d809edb05856ce7cc93f000fd22421aab426cc0c6ca31735ab692c413:1"
+            "primaryLocationLineHash": "48ed480d91e8742a:1"
           },
           "properties": {
             "target": "http://127.0.0.1:8000/insecure",

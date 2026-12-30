@@ -11,6 +11,7 @@ from tools.findings_baseline import BaselineComparison, Finding
 from tools.http_headers_audit import AuditResult
 from tools.sarif_report import (
     SarifError,
+    _primary_location_line_hash,
     build_sarif,
     normalize_location,
     save_sarif,
@@ -45,7 +46,7 @@ def make_result() -> AuditResult:
     )
 
 
-def test_document_matches_official_schema_and_contains_stable_metadata() -> None:
+def test_document_matches_official_schema_and_github_fingerprint() -> None:
     result = make_result()
     comparison = BaselineComparison(
         created_at=datetime.now(UTC),
@@ -55,12 +56,12 @@ def test_document_matches_official_schema_and_contains_stable_metadata() -> None
         unchanged=(result.findings[1],),
     )
 
-    first = build_sarif(result, location="deploy/nginx.conf", comparison=comparison)
-    second = build_sarif(result, location="deploy/nginx.conf", comparison=comparison)
+    first = build_sarif(result, location="examples/nginx-headers.conf", comparison=comparison)
+    second = build_sarif(result, location="examples/nginx-headers.conf", comparison=comparison)
 
     jsonschema.validate(first, SCHEMA)
     run = first["runs"][0]
-    assert run["tool"]["driver"]["version"] == "1.2.0"
+    assert run["tool"]["driver"]["version"] == "1.2.1"
     assert run["properties"]["baseline"] == {
         "new": 1,
         "resolved": 0,
@@ -71,14 +72,51 @@ def test_document_matches_official_schema_and_contains_stable_metadata() -> None
     assert run["results"][0]["level"] == "warning"
     assert run["results"][0]["ruleIndex"] == 0
     assert run["results"][0]["locations"][0]["physicalLocation"] == {
-        "artifactLocation": {"uri": "deploy/nginx.conf"},
+        "artifactLocation": {"uri": "examples/nginx-headers.conf"},
         "region": {"startLine": 1},
     }
     assert first == second
     for sarif_result in run["results"]:
         fingerprint = sarif_result["partialFingerprints"]["primaryLocationLineHash"]
-        assert len(fingerprint) == 66
-        assert fingerprint.endswith(":1")
+        assert fingerprint == "48ed480d91e8742a:1"
+
+
+def test_fingerprint_matches_utf16_and_line_ending_reference_vectors() -> None:
+    source = "alpha\r\nbeta\t \ngamma😀\n"
+
+    assert [_primary_location_line_hash(source, line) for line in (1, 2, 3)] == [
+        "4518201865e4dd1b:1",
+        "9b1f7bf19516376b:1",
+        "dca18fafd6c4d391:1",
+    ]
+
+
+def test_missing_source_leaves_fingerprints_for_upload_action(tmp_path) -> None:
+    document = build_sarif(make_result(), location="missing.conf", source_root=tmp_path)
+
+    jsonschema.validate(document, SCHEMA)
+    assert all("partialFingerprints" not in item for item in document["runs"][0]["results"])
+
+
+def test_oversized_source_leaves_fingerprints_for_upload_action(tmp_path, monkeypatch) -> None:
+    (tmp_path / "anchor.conf").write_text("ab", encoding="utf-8")
+    monkeypatch.setattr("tools.sarif_report.MAX_FINGERPRINT_SOURCE_BYTES", 1)
+
+    document = build_sarif(make_result(), location="anchor.conf", source_root=tmp_path)
+
+    assert all("partialFingerprints" not in item for item in document["runs"][0]["results"])
+
+
+def test_fingerprint_source_cannot_escape_repository_root(tmp_path) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    outside = tmp_path / "outside.conf"
+    outside.write_text("secret = true\n", encoding="utf-8")
+    (root / "anchor.conf").symlink_to(outside)
+
+    document = build_sarif(make_result(), location="anchor.conf", source_root=root)
+
+    assert all("partialFingerprints" not in item for item in document["runs"][0]["results"])
 
 
 def test_empty_findings_still_produce_a_valid_run() -> None:
