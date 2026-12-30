@@ -55,7 +55,7 @@ def test_baseline_round_trip_is_target_bound_and_private(tmp_path) -> None:
     result = make_result()
 
     save_baseline(path, result)
-    loaded = load_baseline(path, expected_target=result.target, now=NOW)
+    loaded = load_baseline(path, expected_target=result.target)
 
     assert loaded.target == result.target
     assert loaded.findings == tuple(result.findings)
@@ -181,3 +181,21 @@ def test_comparison_preserves_duplicate_findings() -> None:
 def test_save_baseline_requires_an_existing_directory(tmp_path) -> None:
     with pytest.raises(BaselineError, match="directory does not exist"):
         save_baseline(tmp_path / "missing" / "baseline.json", make_result())
+
+
+def test_oversized_output_does_not_replace_a_usable_baseline(tmp_path) -> None:
+    path = tmp_path / "baseline.json"
+    save_baseline(path, make_result())
+    previous_contents = path.read_bytes()
+    oversized_result = make_result()
+    oversized_result.findings = [
+        make_finding(evidence="x" * MAX_BASELINE_BYTES),
+    ]
+
+    with pytest.raises(BaselineError, match="output exceeds"):
+        save_baseline(path, oversized_result)
+
+    assert path.read_bytes() == previous_contents
+    assert load_baseline(path, expected_target=oversized_result.target).findings == (
+        make_finding(),
+    )

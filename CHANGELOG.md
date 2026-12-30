@@ -10,7 +10,7 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 - Deterministic `new`, `resolved`, `changed`, and `unchanged` finding diffs, including duplicate findings.
 - Atomic baseline writes with symbolic-link rejection and restrictive file permissions.
 - `--baseline`, `--save-baseline`, `--baseline-max-age`, and `--fail-on-new` CLI options.
-- Twenty-six deterministic tests covering baseline validation, diff behavior, CLI integration, and failure codes.
+- Twenty-seven deterministic tests covering baseline validation, diff behavior, CLI integration, failure codes, and non-destructive oversized-write rejection.
 - Immutable GitHub Action references, Dependabot update configuration, and pull-request dependency review.
 
 ### Changed

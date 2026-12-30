@@ -178,18 +178,19 @@ def save_baseline(path: str | Path, result: AuditResult) -> None:
         "created_at": format_timestamp(datetime.now(UTC)),
         **result.to_dict(),
     }
+    serialized = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
+    if len(serialized) > MAX_BASELINE_BYTES:
+        raise BaselineError(f"Baseline output exceeds the {MAX_BASELINE_BYTES}-byte limit")
     temporary_name: str | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
+            mode="wb",
             dir=baseline_path.parent,
             prefix=f".{baseline_path.name}.",
             delete=False,
         ) as temporary:
             temporary_name = temporary.name
-            json.dump(payload, temporary, indent=2)
-            temporary.write("\n")
+            temporary.write(serialized)
             temporary.flush()
             os.fsync(temporary.fileno())
         os.replace(temporary_name, baseline_path)

@@ -4,12 +4,12 @@
 
 Small, reproducible security tools and notes from **0xNull**. Built for learning, defensive review, and explicitly authorized labs.
 
-[![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-1267ed)](CHANGELOG.md)
+[![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-1277ed)](CHANGELOG.md)
 [![CI](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml)
-[![Tests: 26 passed](https://img.shields.io/badge/Local_tests-26_passed-1267ed)](#development)
-[![Coverage: 87% branch](https://img.shields.io/badge/Branch_coverage-87%25-1267ed)](#development)
+[![Tests: 27 passed](https://img.shields.io/badge/Local_tests-27_passed-1267ed)](#development)
+[![Coverage: 87% branch](https://img.shields.io/badge/Branch_coverage-87%25-1277ed)](#development)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-050e20?logo=python&logoColor=7fb3ff)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-1267ed)](#contributing-and-license)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1277ed)](#contributing-and-license)
 
 ## Included
 
@@ -20,7 +20,7 @@ Small, reproducible security tools and notes from **0xNull**. Built for learning
 | [`docs/examples/example-com-report.json`](docs/examples/example-com-report.json) | Real JSON report captured against `https://example.com` on 2026-12-30 | HTTP 200; JSON validated |
 | [`docs/lab-report-template.md`](docs/lab-report-template.md) | Scope, evidence, remediation, and retest template | Markdown review |
 | [`mobile/README.md`](mobile/README.md) | Isolated Android research environment checklist | Manual, version-dependent |
-| [`CHANGELOG.md`](CHANGELOG.md) · [`v1.1.0 notes`](docs/releases/v1.1.0.md) | Release scope, controls, limitations, and verification evidence | 26 tests; 87% branch coverage |
+| [`CHANGELOG.md`](CHANGELOG.md) · [`v1.1.0 notes`](docs/releases/v1.1.0.md) | Release scope, controls, limitations, and verification evidence | 27 tests; 87% branch coverage |
 
 The header audit validates every redirect, blocks non-public IP addresses by default, uses certificate validation and timeouts, and never executes response content. `--allow-private` is an explicit override for your own lab.
 
@@ -115,7 +115,7 @@ python3 -m pip_audit --requirement requirements-dev.txt
 git diff --check
 ```
 
-Local verification on 2026-12-30: **26 tests passed** on Python 3.12, **87% branch coverage** for `tools` against an enforced **80% minimum**, and Ruff lint and format checks passed. Dependency audit and external smoke-test evidence are recorded in the [v1.1.0 release notes](docs/releases/v1.1.0.md). See [supported versions](SECURITY.md#supported-versions).
+Local verification on 2026-12-30: **27 tests passed** on Python 3.12, **87% branch coverage** for `tools` against an enforced **80% minimum**, and Ruff lint and format checks passed. Dependency audit and external smoke-test evidence are recorded in the [v1.1.0 release notes](docs/releases/v1.1.0.md). See [supported versions](SECURITY.md#supported-versions).
 
 ## Scope and responsible use
 
