@@ -2,12 +2,12 @@
 
 # Security Lab
 
-Reproducible defensive security tools from **0xNull**. The main product is an SSRF-safe HTTP security-header and cookie audit with regression detection, batch execution, SARIF 2.1.0, and GitHub Actions integration. Use only on systems you own or have explicit permission to assess.
+Reproducible defensive security tools from **0xNull**. The main product is an SSRF-resistant HTTP security-header and cookie audit with regression detection, batch execution, SARIF 2.1.0, and GitHub Actions integration. Use only on systems you own or have explicit permission to assess.
 
 [![Version: 1.3.0](https://img.shields.io/badge/Version-1.3.0-1267ed)](CHANGELOG.md)
 [![CI](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml)
 [![Code Scanning](https://github.com/0xNullResearch/security-lab/actions/workflows/code-scanning.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/code-scanning.yml)
-[![Tests: 91 passed](https://img.shields.io/badge/Local_tests-91_passed-1267ed)](#development)
+[![Tests: 95 passed](https://img.shields.io/badge/Local_tests-95_passed-1267ed)](#development)
 [![Coverage: 91% branch](https://img.shields.io/badge/Branch_coverage-91%25-1267ed)](#development)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-050e20?logo=python&logoColor=7fb3ff)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1267ed)](#contributing-and-license)
@@ -49,6 +49,8 @@ This is a **passive configuration baseline**, not proof that an application is s
 | **Batch execution** | Strict schema-v1 configuration, 1–64 targets, 1–8 workers, per-target operational isolation |
 
 See the [complete rule table](docs/rules.md) for severity and false-positive boundaries.
+
+**Network boundary:** DNS/IP checks reduce SSRF exposure but are not a complete anti-SSRF sandbox. DNS validation and the subsequent stdlib socket connection are separate operations. Against a hostile DNS operator, enforce the same public/private network policy through an egress firewall or controlled proxy; do not rely on URL validation alone.
 
 ## Quick start
 
@@ -201,7 +203,7 @@ python3 -m pip wheel --no-deps --no-build-isolation --wheel-dir /tmp/security-la
 git diff --check
 ```
 
-Local verification on 2026-12-30: **91 tests passed** on Python 3.12, **91% branch coverage** for `tools` against an enforced **80% minimum**, Ruff, Zizmor, official-schema validation, and wheel installation checks. CI additionally verifies Python 3.11–3.13 and both installed console entrypoints.
+Local verification on 2026-12-30: **95 tests passed** on Python 3.12, **91% branch coverage** for `tools` against an enforced **80% minimum**, Ruff, Zizmor, official-schema validation, and wheel installation checks. CI additionally verifies Python 3.11–3.13 and both installed console entrypoints.
 
 ## Scope and responsible use
 

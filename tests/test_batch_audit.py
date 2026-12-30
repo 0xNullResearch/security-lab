@@ -326,3 +326,30 @@ def test_one_target_cannot_overwrite_another_targets_baseline_input(
 
     with pytest.raises(BatchError, match="writes the baseline read by"):
         load_targets(config)
+
+
+def test_malformed_target_url_isolated_without_losing_successful_results(
+    demo_url: str, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = tmp_path / "targets.json"
+    write_config(
+        config,
+        [
+            {"name": "working", "url": f"{demo_url}/secure"},
+            {"name": "malformed", "url": "http://["},
+        ],
+    )
+
+    exit_code = main([str(config), "--allow-private", "--json"])
+    payload = json.loads(capsys.readouterr().out)
+
+    assert exit_code == 2
+    assert payload["summary"]["completed"] == 1
+    assert payload["summary"]["failed"] == 1
+    assert payload["targets"][0]["status"] == "completed"
+    assert payload["targets"][1] == {
+        "name": "malformed",
+        "target": "http://[",
+        "status": "error",
+        "error": "The target URL is invalid",
+    }

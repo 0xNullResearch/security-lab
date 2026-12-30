@@ -13,13 +13,21 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 - Baseline-aware Action inputs, finding-count outputs, optional JSON/SARIF/Markdown artifacts, and pinned `actions/upload-artifact` v7.0.2.
 - Semantic CSP, HSTS, clickjacking, cookie-prefix, SameSite=None, invalid-header, and wildcard-credentialed CORS checks with a complete rule reference.
 - Installable wheel metadata and `0xnull-headers` / `0xnull-headers-batch` console entrypoints.
-- Ninety-one deterministic tests with 91% branch coverage and local wheel installation verification.
+- Ninety-five deterministic tests with 91% branch coverage and local wheel installation verification.
 
 ### Changed
 
 - Demo access logs now use stderr, keeping machine-readable stdout clean during concurrent batch execution.
 - Baselines are updated only after requested SARIF and Markdown outputs are written successfully.
 - Development and release documentation now distinguishes single-target Action uploads from independent batch SARIF reports.
+- Network documentation uses SSRF-resistant terminology and explicitly requires external egress controls for hostile-DNS environments.
+
+### Fixed
+
+- Malformed target URLs now become per-target operational errors instead of aborting aggregate batch reports.
+- CSP parsing preserves the first occurrence of each directive, matching browser behavior.
+- HSTS parsing accepts only bounded ASCII digits and converts invalid values into findings instead of crashes.
+- Markdown summaries neutralize response-controlled image/link delimiters in addition to HTML, table, and code-span characters.
 
 ### Security
 

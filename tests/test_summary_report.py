@@ -25,7 +25,7 @@ def make_result() -> AuditResult:
                 "content_security_policy",
                 "medium",
                 "Missing <CSP>",
-                "Header | absent\nreview required",
+                "Header | absent\n![remote image](https://attacker.example/pixel.png)",
                 "Add a restrictive policy",
             )
         ],
@@ -48,8 +48,11 @@ def test_summary_escapes_untrusted_markdown_and_includes_baseline_counts(tmp_pat
 
     assert output.read_text(encoding="utf-8") == content
     assert "Missing &lt;CSP&gt;" in content
-    assert "Header &#124; absent review required" in content
+    assert "Header &#124; absent" in content
     assert "&#96;code" in content
+    assert "![remote image]" not in content
+    assert "&#33;&#91;remote image&#93;" in content
+    assert "&#40;https://attacker.example/pixel.png&#41;" in content
     assert "| 1 | 0 | 0 | 0 |" in content
     assert "Passive response-header review only" in content
 

@@ -32,7 +32,7 @@ def _csp_directives(value: str) -> dict[str, list[str]]:
     for raw_directive in value.split(";"):
         tokens = raw_directive.strip().split()
         if tokens:
-            directives.setdefault(tokens[0].lower(), []).extend(tokens[1:])
+            directives.setdefault(tokens[0].lower(), tokens[1:])
     return directives
 
 
@@ -119,7 +119,8 @@ def _evaluate_hsts(url_scheme: str, headers: object) -> list[Finding]:
     max_age_values = [
         item.split("=", 1)[1].strip() for item in directives if item.startswith("max-age=")
     ]
-    if len(max_age_values) != 1 or not max_age_values[0].isdigit():
+    raw_max_age = max_age_values[0] if len(max_age_values) == 1 else ""
+    if not raw_max_age.isascii() or not raw_max_age.isdigit() or not 1 <= len(raw_max_age) <= 10:
         return [
             _finding(
                 "hsts_invalid",
@@ -129,7 +130,7 @@ def _evaluate_hsts(url_scheme: str, headers: object) -> list[Finding]:
                 "Set one numeric max-age, preferably at least 31536000 seconds",
             )
         ]
-    max_age = int(max_age_values[0])
+    max_age = int(raw_max_age)
     if max_age == 0:
         return [
             _finding(

@@ -24,7 +24,20 @@ def _text(value: object, *, limit: int = 240) -> str:
     compact = " ".join(str(value).splitlines())
     if len(compact) > limit:
         compact = f"{compact[: limit - 1]}…"
-    return html.escape(compact, quote=False).replace("|", "&#124;").replace("`", "&#96;")
+    escaped = html.escape(compact, quote=False)
+    return escaped.translate(
+        str.maketrans(
+            {
+                "|": "&#124;",
+                "`": "&#96;",
+                "!": "&#33;",
+                "[": "&#91;",
+                "]": "&#93;",
+                "(": "&#40;",
+                ")": "&#41;",
+            }
+        )
+    )
 
 
 def _finding_rows(

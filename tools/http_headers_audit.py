@@ -70,7 +70,10 @@ class AuditResult:
 
 def validate_url(url: str, *, allow_private: bool = False) -> str:
     """Validate a URL and its resolved addresses before making a request."""
-    parsed = urlsplit(url)
+    try:
+        parsed = urlsplit(url)
+    except ValueError as exc:
+        raise AuditError("The target URL is invalid") from exc
     if parsed.scheme not in {"http", "https"}:
         raise AuditError("Only http:// and https:// targets are supported")
     if parsed.username or parsed.password:

@@ -47,6 +47,8 @@ def test_hardened_https_response_has_no_security_findings() -> None:
         ("max-age=0", "hsts_disabled"),
         ("includeSubDomains", "hsts_invalid"),
         ("max-age=abc", "hsts_invalid"),
+        ("max-age=²", "hsts_invalid"),
+        (f"max-age={'9' * 5000}", "hsts_invalid"),
         ("max-age=100; max-age=200", "hsts_invalid"),
     ],
 )
@@ -87,6 +89,16 @@ def test_csp_nonce_makes_unsafe_inline_inert_for_modern_browsers() -> None:
     )
 
     assert "csp_unsafe_inline" not in rules(headers)
+
+
+def test_duplicate_csp_directive_cannot_hide_unsafe_inline() -> None:
+    headers = make_headers(**HARDENED_HEADERS)
+    headers.replace_header(
+        "Content-Security-Policy",
+        "script-src 'unsafe-inline'; script-src 'nonce-ignored'",
+    )
+
+    assert "csp_unsafe_inline" in rules(headers)
 
 
 def test_cookie_prefixes_and_samesite_none_are_validated() -> None:

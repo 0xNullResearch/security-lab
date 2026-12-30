@@ -26,3 +26,5 @@ Do not include credentials, private tokens, real user data, or third-party targe
 ## Scope
 
 This repository contains defensive learning tools. A finding in the header audit is a configuration observation, not proof of exploitability. Conversely, a clean result does not establish that the target is secure.
+
+DNS/IP validation and redirect revalidation reduce SSRF exposure but do not eliminate DNS-rebinding risk in the stdlib networking flow. For hostile-DNS environments, enforce egress restrictions outside the process. Artifact and baseline contents require the same care as target URLs and response headers.
