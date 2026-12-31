@@ -16,7 +16,9 @@ from tools.http_headers_audit import (
 )
 
 SECURE_HEADERS = {
-    "Content-Security-Policy": "default-src 'self'",
+    "Content-Security-Policy": (
+        "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
+    ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -280,3 +282,51 @@ def test_sarif_location_requires_sarif_without_making_a_request(
 
     assert exit_code == 2
     assert "--sarif-location requires --sarif" in capsys.readouterr().err
+
+
+def test_cli_writes_escaped_markdown_summary(
+    lab_url: str, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    summary = tmp_path / "summary.md"
+
+    exit_code = main([f"{lab_url}/secure", "--allow-private", "--json", "--summary", str(summary)])
+    payload = json.loads(capsys.readouterr().out)
+
+    assert exit_code == 0
+    assert payload["status_code"] == 200
+    assert "## HTTP security-header audit" in summary.read_text(encoding="utf-8")
+
+
+def test_report_failure_does_not_create_a_baseline(
+    lab_url: str, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    baseline = tmp_path / "baseline.json"
+    summary_target = tmp_path / "existing.md"
+    summary_target.write_text("previous", encoding="utf-8")
+    summary_link = tmp_path / "summary.md"
+    summary_link.symlink_to(summary_target)
+
+    exit_code = main(
+        [
+            lab_url,
+            "--allow-private",
+            "--save-baseline",
+            str(baseline),
+            "--summary",
+            str(summary_link),
+        ]
+    )
+
+    assert exit_code == 2
+    assert not baseline.exists()
+    assert summary_target.read_text(encoding="utf-8") == "previous"
+    assert "symbolic-link summary" in capsys.readouterr().err
+
+
+def test_invalid_baseline_age_is_rejected_without_network_access(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = main(["https://example.com", "--baseline-max-age", "0"])
+
+    assert exit_code == 2
+    assert "--baseline-max-age must be between 1 and 365" in capsys.readouterr().err

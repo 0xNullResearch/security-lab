@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from .http_headers_audit import AuditResult
 
 TOOL_NAME = "0xNull HTTP Headers Audit"
-TOOL_VERSION = "1.2.1"
+TOOL_VERSION = "1.3.0"
 TOOL_INFORMATION_URI = "https://github.com/0xNullResearch/security-lab"
 RULE_HELP_URI = f"{TOOL_INFORMATION_URI}#control-coverage"
 SARIF_SCHEMA_URI = "https://json.schemastore.org/sarif-2.1.0.json"

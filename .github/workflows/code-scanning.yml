@@ -24,7 +24,10 @@ jobs:
         run: |
           set -euo pipefail
           ready_file="$RUNNER_TEMP/0xnull-demo-url"
+          baseline_dir="$RUNNER_TEMP/0xnull-baselines"
           rm -f "$ready_file"
+          mkdir -p "$baseline_dir"
+          echo "BASELINE_FILE=$baseline_dir/demo.json" >>"$GITHUB_ENV"
           # A fixed loopback port keeps SARIF fingerprints stable across workflow runs.
           python examples/local_demo.py --port 18080 --ready-file "$ready_file" \
             >"$RUNNER_TEMP/0xnull-demo-server.log" 2>&1 &
@@ -47,7 +50,10 @@ jobs:
           location: examples/nginx-headers.conf
           allow-private: true
           fail-on: never
+          save-baseline: ${{ env.BASELINE_FILE }}
           upload: ${{ github.event_name != 'pull_request' }}
+          upload-artifacts: true
+          artifact-name: local-http-header-demo
           category: local-http-header-demo
 
       - name: Verify SARIF upload also works before a threshold failure
@@ -59,6 +65,9 @@ jobs:
           location: examples/nginx-headers.conf
           allow-private: true
           fail-on: medium
+          fail-on-new: medium
+          baseline: ${{ env.BASELINE_FILE }}
+          save-baseline: ${{ env.BASELINE_FILE }}
           upload: false
 
       - name: Validate reports and the threshold contract
@@ -67,6 +76,10 @@ jobs:
           THRESHOLD_EXIT_CODE: ${{ steps.threshold.outputs.exit_code }}
           SARIF_FILE: ${{ steps.demo.outputs.sarif_file }}
           JSON_FILE: ${{ steps.demo.outputs.json_file }}
+          SUMMARY_FILE: ${{ steps.threshold.outputs.summary_file }}
+          FINDINGS_COUNT: ${{ steps.demo.outputs.findings_count }}
+          NEW_FINDINGS_COUNT: ${{ steps.threshold.outputs.new_findings_count }}
+          BASELINE_FILE: ${{ env.BASELINE_FILE }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -82,6 +95,13 @@ jobs:
           assert sarif["version"] == "2.1.0"
           assert results
           assert report["status_code"] == 200
+          assert int(os.environ["FINDINGS_COUNT"]) == len(report["findings"])
+          assert os.environ["NEW_FINDINGS_COUNT"] == "0"
+          assert os.path.isfile(os.environ["BASELINE_FILE"])
+          with open(os.environ["SUMMARY_FILE"], encoding="utf-8") as handle:
+              summary = handle.read()
+          assert "### Baseline diff" in summary
+          assert "Passive response-header review only" in summary
           assert any(item["ruleId"] == "content_security_policy" for item in results)
           assert all(
               item["partialFingerprints"]["primaryLocationLineHash"] == "48ed480d91e8742a:1"
@@ -90,6 +110,7 @@ jobs:
           print(f"PASS: composite action produced {len(results)} SARIF results")
           print("PASS: fingerprints match the official GitHub reference vector")
           print("PASS: threshold exit code 1 was returned after report generation")
+          print("PASS: baseline-aware Action outputs and Markdown summary were verified")
           PY
 
       - name: Stop the demo server
