@@ -122,7 +122,7 @@ Step Summary and enabled artifact uploads run whenever a valid JSON report exist
 
 ## Batch Action
 
-The complete consumer example is [`examples/workflows/batch-audit.yml`](../examples/workflows/batch-audit.yml):
+The complete consumer example is [`examples/workflows/batch-audit.yml`](../examples/workflows/batch-audit.yml). It starts and stops the owned loopback demo required by the shipped targets; replace that lifecycle and the target/policy pair for real environments, and do not enable `allow-private` outside an owned lab:
 
 ```yaml
 - name: Audit configured targets
@@ -133,6 +133,7 @@ The complete consumer example is [`examples/workflows/batch-audit.yml`](../examp
     targets: examples/targets.json
     policy: examples/policy.json
     jobs: 4
+    allow-private: true
     upload: false
     summary: true
     upload-artifacts: true

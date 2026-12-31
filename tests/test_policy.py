@@ -122,6 +122,20 @@ def test_policy_applies_global_and_exact_target_overrides(tmp_path) -> None:
         (
             {
                 "schema_version": 1,
+                "rules": {"content_security_policy": override([])},
+            },
+            "action must be report or suppress",
+        ),
+        (
+            {
+                "schema_version": 1,
+                "rules": {"content_security_policy": override("report", severity=[])},
+            },
+            "unsupported severity",
+        ),
+        (
+            {
+                "schema_version": 1,
                 "targets": {"*": {"rules": {"content_security_policy": override()}}},
             },
             "exact HTTP\\(S\\) URL",

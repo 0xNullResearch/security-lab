@@ -13,7 +13,7 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 - Offline `0xnull-headers-policy validate`, `list-rules`, and `explain` commands backed by a registry of all 24 built-in rules.
 - Wheel and source-distribution release pipeline with isolated installation, CycloneDX JSON SBOM, SHA-256 checksums, build-provenance attestation, and immutable-release verification.
 - Batch and single-target matrix workflow examples, sourced tool comparison, policy guide, release runbook, and refreshed real loopback terminal evidence.
-- Deterministic hostile-input parser fuzzing and integration coverage for policy effects; 131 tests total.
+- Deterministic hostile-input parser fuzzing and integration coverage for policy effects; 134 tests total.
 
 ### Changed
 
@@ -26,6 +26,9 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 - Batch reports remain available for successful targets when another target has an operational error; Code Scanning upload remains single-target-only to avoid ambiguous alert anchors.
 - Header normalization converts unusual `email.header.Header` values safely instead of crashing on malformed Unicode during deterministic parser fuzzing.
 - Shipped policy and target examples now validate as one coherent offline configuration.
+- Non-string policy actions and severities now follow the normal validation-error path, and socket-construction failures fall through to remaining validated addresses.
+- The complete batch workflow example starts and stops its owned loopback demo and explicitly enables the required private-address exception.
+- Demo Server identification no longer emits trailing whitespace into captured reports.
 
 ### Security
 

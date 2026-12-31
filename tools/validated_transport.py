@@ -60,8 +60,9 @@ class ValidatedConnection:
         )
         last_error: OSError | None = None
         for family, socket_type, protocol, _canonical_name, address in addresses:
-            candidate = socket.socket(family, socket_type, protocol)
+            candidate: socket.socket | None = None
             try:
+                candidate = socket.socket(family, socket_type, protocol)
                 candidate.settimeout(self.timeout)
                 if self.source_address is not None:
                     candidate.bind(self.source_address)
@@ -69,7 +70,8 @@ class ValidatedConnection:
                 return candidate
             except OSError as exc:
                 last_error = exc
-                candidate.close()
+                if candidate is not None:
+                    candidate.close()
         raise TransportError(f"Validated connection failed: {last_error or 'no usable address'}")
 
 

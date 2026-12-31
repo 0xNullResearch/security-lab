@@ -56,6 +56,26 @@ def test_connection_attempts_only_the_validated_address_list(monkeypatch) -> Non
     assert connection.sock is second
 
 
+def test_socket_creation_failure_falls_through_to_the_next_address(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "tools.validated_transport.resolve_validated_addresses",
+        lambda *args, **kwargs: [
+            (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("2001:db8::1", 80, 0, 0)),
+            address("93.184.216.34"),
+        ],
+    )
+    fallback = Mock()
+    socket_factory = Mock(side_effect=[OSError("address family not supported"), fallback])
+    monkeypatch.setattr("tools.validated_transport.socket.socket", socket_factory)
+    connection = ValidatedHTTPConnection("example.com", timeout=1, allow_private=False)
+
+    connection.connect()
+
+    assert socket_factory.call_count == 2
+    fallback.connect.assert_called_once_with(("93.184.216.34", 80))
+    assert connection.sock is fallback
+
+
 def test_https_connection_retains_original_hostname_for_tls(monkeypatch) -> None:
     raw_socket = Mock()
     wrapped_socket = Mock()

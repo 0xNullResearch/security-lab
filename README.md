@@ -7,7 +7,7 @@ Reproducible defensive security tools from **0xNull**. The main product is an SS
 [![Version: 1.4.0](https://img.shields.io/badge/Version-1.4.0-1267ed)](CHANGELOG.md)
 [![CI](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/ci.yml)
 [![Code Scanning](https://github.com/0xNullResearch/security-lab/actions/workflows/code-scanning.yml/badge.svg?branch=main)](https://github.com/0xNullResearch/security-lab/actions/workflows/code-scanning.yml)
-[![Tests: 131 passed](https://img.shields.io/badge/Local_tests-131_passed-1267ed)](#development)
+[![Tests: 134 passed](https://img.shields.io/badge/Local_tests-134_passed-1267ed)](#development)
 [![Coverage: 89% branch](https://img.shields.io/badge/Branch_coverage-89%25-1267ed)](#development)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-050e20?logo=python&logoColor=7fb3ff)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1267ed)](#contributing-and-license)
@@ -228,7 +228,7 @@ python3 tools/policy_cli.py validate examples/policy.json --targets examples/tar
 git diff --check
 ```
 
-Local verification on 2026-12-31: **131 tests passed** on Python 3.12, **89% branch coverage** for `tools` against an enforced **80% minimum**, Ruff, Zizmor, official-schema validation, wheel/sdist builds, isolated installation, CycloneDX SBOM, and SHA-256 checks. CI additionally verifies Python 3.11–3.13 and all three installed console entrypoints. See [release engineering](docs/release-process.md) for the manual provenance and immutable-release gate.
+Local verification on 2026-12-31: **134 tests passed** on Python 3.12, **89% branch coverage** for `tools` against an enforced **80% minimum**, Ruff, Zizmor, official-schema validation, wheel/sdist builds, isolated installation, CycloneDX SBOM, and SHA-256 checks. CI additionally verifies Python 3.11–3.13 and all three installed console entrypoints. See [release engineering](docs/release-process.md) for the manual provenance and immutable-release gate.
 
 ## Scope and responsible use
 

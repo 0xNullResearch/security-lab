@@ -78,13 +78,13 @@ def _parse_rule_policy(raw: object, rule: str, today: date) -> RulePolicy:
     if not set(raw) <= allowed or not {"action", "reason", "expires"} <= set(raw):
         raise PolicyError(f"Rule {rule} requires action, reason, and expires")
     action = raw["action"]
-    if action not in {"report", "suppress"}:
+    if not isinstance(action, str) or action not in {"report", "suppress"}:
         raise PolicyError(f"Rule {rule} action must be report or suppress")
     reason = raw["reason"]
     if not isinstance(reason, str) or not reason.strip() or len(reason) > MAX_REASON_CHARACTERS:
         raise PolicyError(f"Rule {rule} reason must contain 1-{MAX_REASON_CHARACTERS} characters")
     severity = raw.get("severity")
-    if severity is not None and severity not in SEVERITY_ORDER:
+    if severity is not None and (not isinstance(severity, str) or severity not in SEVERITY_ORDER):
         raise PolicyError(f"Rule {rule} has an unsupported severity")
     if action == "suppress" and severity is not None:
         raise PolicyError(f"Rule {rule} suppression cannot override severity")
