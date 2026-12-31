@@ -25,6 +25,9 @@ class DemoHandler(BaseHTTPRequestHandler):
     server_version = "0xNullLocalDemo/1.0"
     sys_version = ""
 
+    def version_string(self) -> str:
+        return self.server_version
+
     def do_GET(self) -> None:  # noqa: N802 - stdlib callback name
         if self.path == "/secure":
             status = 200

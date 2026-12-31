@@ -29,6 +29,9 @@ def test_secure_demo_passes_baseline_and_insecure_demo_has_findings(demo_url: st
 
     assert secure.status_code == 200
     assert not [item for item in secure.findings if item.severity != "info"]
+    assert [item.evidence for item in secure.findings if item.rule == "technology_disclosure"] == [
+        "Server: 0xNullLocalDemo/1.0"
+    ]
     assert any(item.rule == "content_security_policy" for item in insecure.findings)
 
 

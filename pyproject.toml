@@ -4,11 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "0xnull-security-lab"
-version = "1.3.0"
-description = "SSRF-resistant HTTP security-header regression audits with SARIF and GitHub Actions"
+version = "1.4.0"
+description = "DNS-pinned HTTP security-header regression audits with policies, batch CI, SARIF, and GitHub Actions"
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{name = "0xNull"}]
 keywords = ["security", "appsec", "http-headers", "sarif", "github-actions"]
 classifiers = [
@@ -16,7 +17,6 @@ classifiers = [
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Intended Audience :: Information Technology",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -34,6 +34,7 @@ Issues = "https://github.com/0xNullResearch/security-lab/issues"
 [project.scripts]
 0xnull-headers = "tools.http_headers_audit:main"
 0xnull-headers-batch = "tools.batch_audit:main"
+0xnull-headers-policy = "tools.policy_cli:main"
 
 [tool.setuptools]
 packages = ["tools"]

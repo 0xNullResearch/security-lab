@@ -1,0 +1,163 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "New version tag, for example v1.4.0"
+        required: true
+        type: string
+      target:
+        description: "Full reviewed commit SHA on main"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: python -m pip install --requirement requirements-dev.txt
+
+      - name: Validate the release target and version
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$RELEASE_TARGET" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          git fetch --tags origin
+          git cat-file -e "$RELEASE_TARGET^{commit}"
+          git merge-base --is-ancestor "$RELEASE_TARGET" origin/main
+          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            echo "Tag already exists: $RELEASE_TAG"
+            exit 1
+          fi
+          EXPECTED_VERSION="$RELEASE_TAG" python - <<'PY'
+          import os
+          import tomllib
+
+          with open("pyproject.toml", "rb") as handle:
+              project = tomllib.load(handle)
+          expected = os.environ["EXPECTED_VERSION"].removeprefix("v")
+          actual = project["project"]["version"]
+          if actual != expected:
+              raise SystemExit(f"Version mismatch: pyproject={actual}, tag={expected}")
+          PY
+
+      - name: Run the release security gate
+        run: |
+          set -euo pipefail
+          python -m compileall -q tools tests
+          python -m ruff format --check .
+          python -m ruff check .
+          zizmor .github/workflows action.yml
+          python -m coverage run -m pytest
+          python -m coverage report
+          python -m pip_audit --requirement requirements-dev.txt
+
+      - name: Build and verify distribution artifacts
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          distribution_dir="$RUNNER_TEMP/distribution"
+          package_venv="$RUNNER_TEMP/package-venv"
+          mkdir -p "$distribution_dir"
+          python -m build --no-isolation --outdir "$distribution_dir" .
+          python -m venv "$package_venv"
+          wheel=$(find "$distribution_dir" -maxdepth 1 -name '*.whl' -print -quit)
+          test -n "$wheel"
+          "$package_venv/bin/python" -m pip install --no-deps "$wheel"
+          "$package_venv/bin/0xnull-headers" --help >/dev/null
+          "$package_venv/bin/0xnull-headers-batch" --help >/dev/null
+          "$package_venv/bin/0xnull-headers-policy" validate examples/policy.json \
+            --targets examples/targets.json
+          "$package_venv/bin/python" -m pip uninstall --yes pip
+          python -m cyclonedx_py environment "$package_venv" \
+            --pyproject pyproject.toml \
+            --mc-type library \
+            --output-reproducible \
+            --output-format JSON \
+            --output-file "$distribution_dir/sbom.json"
+          python -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' \
+            "$distribution_dir/sbom.json"
+          (cd "$distribution_dir" && sha256sum -- *.whl *.tar.gz sbom.json >SHA256SUMS)
+          RELEASE_TAG="$RELEASE_TAG" python - <<'PY'
+          import os
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          source = Path("docs/releases").joinpath(f"{tag}.md")
+          text = source.read_text(encoding="utf-8")
+          lines = text.splitlines()
+          if not lines or not lines[0].startswith(f"# Security Lab {tag}"):
+              raise SystemExit(f"Unexpected release notes heading in {source}")
+          lines = [line for line in lines if not line.startswith("Status: ")]
+          status = f"Status: published {datetime.now(UTC).date().isoformat()} from a verified main commit."
+          Path(os.environ["RUNNER_TEMP"]).joinpath("release-notes.md").write_text(
+              "\n".join([lines[0], "", status, *lines[1:]]) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/distribution/*
+
+      - name: Publish the immutable GitHub Release with artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          distribution_dir="$RUNNER_TEMP/distribution"
+          gh release create "$RELEASE_TAG" \
+            "$distribution_dir"/*.whl \
+            "$distribution_dir"/*.tar.gz \
+            "$distribution_dir/sbom.json" \
+            "$distribution_dir/SHA256SUMS" \
+            --target "$RELEASE_TARGET" \
+            --title "Security Lab $RELEASE_TAG" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --latest
+
+      - name: Verify release immutability and target
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --json tagName,isImmutable,isDraft,isPrerelease,targetCommitish
+          test "$(gh release view "$RELEASE_TAG" --json isImmutable --jq .isImmutable)" = true
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = false
+          test "$(gh release view "$RELEASE_TAG" --json isPrerelease --jq .isPrerelease)" = false
+          test "$(gh release view "$RELEASE_TAG" --json targetCommitish --jq .targetCommitish)" = "$RELEASE_TARGET"

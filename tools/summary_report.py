@@ -64,10 +64,19 @@ def render_summary(
         f"- **Final URL:** `{_text(result.final_url)}`",
         f"- **HTTP status:** `{result.status_code}`",
         f"- **Findings:** `{len(result.findings)}`",
-        "",
-        "> Passive response-header review only. No vulnerability is proven or excluded.",
-        "",
     ]
+    if result.policy is not None:
+        lines.append(
+            f"- **Policy:** `{result.policy['suppressed']}` suppressed, "
+            f"`{result.policy['severity_overrides']}` severity overrides"
+        )
+    lines.extend(
+        [
+            "",
+            "> Passive response-header review only. No vulnerability is proven or excluded.",
+            "",
+        ]
+    )
     if comparison is not None:
         lines.extend(
             [
@@ -139,9 +148,15 @@ def render_batch_summary(payload: dict[str, object]) -> str:
             [
                 f"- **Final URL:** `{_text(target.get('final_url', ''))}`",
                 f"- **HTTP status:** `{_text(target.get('status_code', ''))}`",
-                "",
             ]
         )
+        policy = target.get("policy")
+        if isinstance(policy, dict):
+            lines.append(
+                f"- **Policy:** `{_text(policy.get('suppressed', 0))}` suppressed, "
+                f"`{_text(policy.get('severity_overrides', 0))}` severity overrides"
+            )
+        lines.append("")
         findings = target.get("findings", [])
         if isinstance(findings, list) and findings:
             lines.extend(

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "rules": {
+    "technology_disclosure": {
+      "action": "suppress",
+      "reason": "Informational product banners are accepted for this example; actionable findings remain enabled",
+      "expires": "2027-12-31"
+    }
+  },
+  "targets": {
+    "http://127.0.0.1:8000/insecure": {
+      "rules": {
+        "content_security_policy": {
+          "action": "report",
+          "severity": "high",
+          "reason": "The local demo treats a missing content security policy as a release-blocking regression",
+          "expires": "2027-12-31"
+        }
+      }
+    }
+  }
+}

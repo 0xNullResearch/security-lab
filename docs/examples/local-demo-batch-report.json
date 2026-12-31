@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "summary": {
+    "total": 2,
+    "completed": 2,
+    "failed": 0,
+    "findings": 5,
+    "new": 0,
+    "resolved": 0
+  },
+  "targets": [
+    {
+      "name": "local-insecure",
+      "status": "completed",
+      "target": "http://127.0.0.1:8000/insecure",
+      "final_url": "http://127.0.0.1:8000/insecure",
+      "status_code": 200,
+      "findings": [
+        {
+          "rule": "content_security_policy",
+          "severity": "high",
+          "title": "Missing Content-Security-Policy",
+          "evidence": "The Content-Security-Policy header is absent",
+          "remediation": "Define a restrictive CSP; start in report-only mode and remove unsafe sources"
+        },
+        {
+          "rule": "clickjacking_protection",
+          "severity": "low",
+          "title": "No explicit clickjacking protection",
+          "evidence": "Neither CSP frame-ancestors nor X-Frame-Options is present",
+          "remediation": "Add frame-ancestors or X-Frame-Options if the page must not be framed"
+        },
+        {
+          "rule": "permissions_policy",
+          "severity": "low",
+          "title": "Missing Permissions-Policy",
+          "evidence": "The Permissions-Policy header is absent",
+          "remediation": "Disable unused browser capabilities with an explicit Permissions-Policy"
+        },
+        {
+          "rule": "referrer_policy",
+          "severity": "low",
+          "title": "Missing Referrer-Policy",
+          "evidence": "The Referrer-Policy header is absent",
+          "remediation": "Set an explicit policy such as strict-origin-when-cross-origin"
+        },
+        {
+          "rule": "x_content_type_options",
+          "severity": "low",
+          "title": "Missing X-Content-Type-Options",
+          "evidence": "The X-Content-Type-Options header is absent",
+          "remediation": "Set X-Content-Type-Options: nosniff"
+        }
+      ],
+      "policy": {
+        "suppressed": 1,
+        "severity_overrides": 1
+      },
+      "sarif_file": "reports/sarif/local-insecure.sarif"
+    },
+    {
+      "name": "local-secure",
+      "status": "completed",
+      "target": "http://127.0.0.1:8000/secure",
+      "final_url": "http://127.0.0.1:8000/secure",
+      "status_code": 200,
+      "findings": [],
+      "policy": {
+        "suppressed": 1,
+        "severity_overrides": 0
+      },
+      "sarif_file": "reports/sarif/local-secure.sarif"
+    }
+  ]
+}

@@ -28,13 +28,54 @@ jobs:
           rm -f "$ready_file"
           mkdir -p "$baseline_dir"
           echo "BASELINE_FILE=$baseline_dir/demo.json" >>"$GITHUB_ENV"
+          echo "BATCH_POLICY_FILE=$baseline_dir/policy.json" >>"$GITHUB_ENV"
+          echo "BATCH_TARGETS_FILE=$baseline_dir/targets.json" >>"$GITHUB_ENV"
           # A fixed loopback port keeps SARIF fingerprints stable across workflow runs.
           python examples/local_demo.py --port 18080 --ready-file "$ready_file" \
             >"$RUNNER_TEMP/0xnull-demo-server.log" 2>&1 &
           echo "DEMO_PID=$!" >>"$GITHUB_ENV"
           for _ in $(seq 1 30); do
             if [[ -s "$ready_file" ]]; then
-              echo "DEMO_TARGET=$(cat "$ready_file")/insecure" >>"$GITHUB_ENV"
+              base_url=$(cat "$ready_file")
+              echo "DEMO_TARGET=$base_url/insecure" >>"$GITHUB_ENV"
+              echo "DEMO_SECURE_TARGET=$base_url/secure" >>"$GITHUB_ENV"
+              BASELINE_DIR="$baseline_dir" python - <<'PY'
+          import json
+          import os
+          from datetime import UTC, datetime, timedelta
+          from pathlib import Path
+
+          directory = Path(os.environ["BASELINE_DIR"])
+          directory.joinpath("policy.json").write_text(
+              json.dumps(
+                  {
+                      "schema_version": 1,
+                      "rules": {
+                          "technology_disclosure": {
+                              "action": "suppress",
+                              "reason": "Keep workflow verification focused on actionable demo findings",
+                              "expires": (datetime.now(UTC) + timedelta(days=30)).date().isoformat(),
+                          }
+                      },
+                  }
+              ),
+              encoding="utf-8",
+          )
+          base_url = Path(os.environ["RUNNER_TEMP"]).joinpath("0xnull-demo-url").read_text().strip()
+          directory.joinpath("targets.json").write_text(
+              json.dumps(
+                  {
+                      "schema_version": 1,
+                      "targets": [
+                          {"name": "secure", "url": f"{base_url}/secure"},
+                          {"name": "insecure", "url": f"{base_url}/insecure"},
+                          {"name": "refused", "url": "http://127.0.0.1:1"},
+                      ],
+                  }
+              ),
+              encoding="utf-8",
+          )
+          PY
               exit 0
             fi
             sleep 1
@@ -42,7 +83,7 @@ jobs:
           echo "Demo server did not become ready"
           exit 1
 
-      - name: Exercise the composite action and upload on trusted main runs
+      - name: Exercise the single-target composite action without publishing demo findings
         id: demo
         uses: ./ # zizmor: ignore[self-repository] Exercise the checked-out PR revision.
         with:
@@ -51,9 +92,23 @@ jobs:
           allow-private: true
           fail-on: never
           save-baseline: ${{ env.BASELINE_FILE }}
-          upload: ${{ github.event_name != 'pull_request' }}
+          upload: false
           upload-artifacts: true
           artifact-name: local-http-header-demo
+          category: local-http-header-demo
+
+      - name: Upload only the hardened report on trusted main runs
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        id: trusted_upload
+        uses: ./ # zizmor: ignore[self-repository] Upload the checked-out main revision.
+        with:
+          target: ${{ env.DEMO_SECURE_TARGET }}
+          location: examples/nginx-headers.conf
+          allow-private: true
+          fail-on: never
+          upload: true
+          summary: false
+          upload-artifacts: false
           category: local-http-header-demo
 
       - name: Verify SARIF upload also works before a threshold failure
@@ -70,6 +125,20 @@ jobs:
           save-baseline: ${{ env.BASELINE_FILE }}
           upload: false
 
+      - name: Exercise batch reports and isolate an operational target error
+        id: batch
+        continue-on-error: true
+        uses: ./ # zizmor: ignore[self-repository] Exercise checked-out batch inputs.
+        with:
+          targets: ${{ env.BATCH_TARGETS_FILE }}
+          jobs: 3
+          policy: ${{ env.BATCH_POLICY_FILE }}
+          allow-private: true
+          fail-on: never
+          upload: false
+          upload-artifacts: true
+          artifact-name: local-http-header-batch-demo
+
       - name: Validate reports and the threshold contract
         shell: bash
         env:
@@ -80,6 +149,14 @@ jobs:
           FINDINGS_COUNT: ${{ steps.demo.outputs.findings_count }}
           NEW_FINDINGS_COUNT: ${{ steps.threshold.outputs.new_findings_count }}
           BASELINE_FILE: ${{ env.BASELINE_FILE }}
+          BATCH_EXIT_CODE: ${{ steps.batch.outputs.exit_code }}
+          BATCH_JSON_FILE: ${{ steps.batch.outputs.json_file }}
+          BATCH_SARIF_DIRECTORY: ${{ steps.batch.outputs.sarif_directory }}
+          BATCH_SUMMARY_FILE: ${{ steps.batch.outputs.summary_file }}
+          BATCH_FINDINGS_COUNT: ${{ steps.batch.outputs.findings_count }}
+          BATCH_COMPLETED_COUNT: ${{ steps.batch.outputs.completed_count }}
+          BATCH_FAILED_COUNT: ${{ steps.batch.outputs.failed_count }}
+          TRUSTED_SARIF_FILE: ${{ steps.trusted_upload.outputs.sarif_file }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -111,6 +188,29 @@ jobs:
           print("PASS: fingerprints match the official GitHub reference vector")
           print("PASS: threshold exit code 1 was returned after report generation")
           print("PASS: baseline-aware Action outputs and Markdown summary were verified")
+
+          assert os.environ["BATCH_EXIT_CODE"] == "2"
+          with open(os.environ["BATCH_JSON_FILE"], encoding="utf-8") as handle:
+              batch = json.load(handle)
+          assert batch["summary"]["completed"] == 2
+          assert batch["summary"]["failed"] == 1
+          assert batch["summary"]["findings"] == 5
+          assert os.environ["BATCH_FINDINGS_COUNT"] == "5"
+          assert os.environ["BATCH_COMPLETED_COUNT"] == "2"
+          assert os.environ["BATCH_FAILED_COUNT"] == "1"
+          sarif_directory = os.environ["BATCH_SARIF_DIRECTORY"]
+          assert sorted(os.listdir(sarif_directory)) == ["insecure.sarif", "secure.sarif"]
+          assert all(target["policy"]["suppressed"] == 1 for target in batch["targets"][:2])
+          with open(os.environ["BATCH_SUMMARY_FILE"], encoding="utf-8") as handle:
+              assert "refused" in handle.read()
+          print("PASS: batch outputs, policy effects, independent SARIF, and error isolation")
+
+          if os.environ.get("TRUSTED_SARIF_FILE"):
+              with open(os.environ["TRUSTED_SARIF_FILE"], encoding="utf-8") as handle:
+                  trusted = json.load(handle)
+              trusted_results = trusted["runs"][0]["results"]
+              assert [item["ruleId"] for item in trusted_results] == ["technology_disclosure"]
+              print("PASS: trusted-main upload contains only the hardened informational finding")
           PY
 
       - name: Stop the demo server

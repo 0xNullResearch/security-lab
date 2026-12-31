@@ -4,6 +4,40 @@ Notable changes are documented here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
+### Added
+
+- Full batch mode in the composite Action with mutually exclusive `target` / `targets` inputs, bounded `jobs`, policy support, aggregate outputs, Step Summary, and report artifacts even when individual targets fail.
+- Schema-v1 expiring policies with global and exact-target `report` / `suppress` actions, severity overrides, mandatory rationale, offline target validation, and JSON/text/Markdown effect counts.
+- Offline `0xnull-headers-policy validate`, `list-rules`, and `explain` commands backed by a registry of all 24 built-in rules.
+- Wheel and source-distribution release pipeline with isolated installation, CycloneDX JSON SBOM, SHA-256 checksums, build-provenance attestation, and immutable-release verification.
+- Batch and single-target matrix workflow examples, sourced tool comparison, policy guide, release runbook, and refreshed real loopback terminal evidence.
+- Deterministic hostile-input parser fuzzing and integration coverage for policy effects; 134 tests total.
+
+### Changed
+
+- SARIF tool metadata and package version now report 1.4.0; rule help links point to the maintained rule reference.
+- Trusted Code Scanning demonstration uploads only the hardened informational result on `refs/heads/main`; intentionally insecure demo findings remain artifacts and are not published as actionable main-branch alerts.
+- Release builds check out the exact reviewed target SHA instead of building the current default-branch head.
+
+### Fixed
+
+- Batch reports remain available for successful targets when another target has an operational error; Code Scanning upload remains single-target-only to avoid ambiguous alert anchors.
+- Header normalization converts unusual `email.header.Header` values safely instead of crashing on malformed Unicode during deterministic parser fuzzing.
+- Shipped policy and target examples now validate as one coherent offline configuration.
+- Non-string policy actions and severities now follow the normal validation-error path, and socket-construction failures fall through to remaining validated addresses.
+- The complete batch workflow example starts and stops its owned loopback demo and explicitly enables the required private-address exception.
+- Demo Server identification no longer emits trailing whitespace into captured reports.
+
+### Security
+
+- DNS resolution and public-IP validation are repeated at actual connection time; sockets connect only to validated resolved addresses, closing the preliminary-validation/DNS-rebinding gap.
+- Direct-only transport ignores environment HTTP(S) proxies, preserves the original HTTP Host, and retains the original TLS SNI/hostname for certificate verification.
+- Redirect targets retain exact URL validation, standard TLS verification, bounded timeouts, five-redirect and response-size limits; `--allow-private` remains an explicit owned-lab override.
+- Policies fail closed before network access when expired and reject unknown rules, duplicate keys, wildcards, symbolic links, oversized input, and stale exact-target batch entries.
+- Runtime remains standard-library-only; development dependencies are pinned and audited.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

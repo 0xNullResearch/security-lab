@@ -37,16 +37,29 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          wheelhouse="$RUNNER_TEMP/wheelhouse"
+          distribution_dir="$RUNNER_TEMP/distribution"
           package_venv="$RUNNER_TEMP/package-venv"
-          mkdir -p "$wheelhouse"
-          python -m pip wheel --no-deps --no-build-isolation --wheel-dir "$wheelhouse" .
+          mkdir -p "$distribution_dir"
+          python -m build --no-isolation --outdir "$distribution_dir" .
           python -m venv "$package_venv"
-          wheel=$(find "$wheelhouse" -maxdepth 1 -name '*.whl' -print -quit)
+          wheel=$(find "$distribution_dir" -maxdepth 1 -name '*.whl' -print -quit)
           test -n "$wheel"
           "$package_venv/bin/python" -m pip install --no-deps "$wheel"
           "$package_venv/bin/0xnull-headers" --help >/dev/null
           "$package_venv/bin/0xnull-headers-batch" --help >/dev/null
+          "$package_venv/bin/0xnull-headers-policy" list-rules >/dev/null
+          "$package_venv/bin/0xnull-headers-policy" validate examples/policy.json \
+            --targets examples/targets.json
+          "$package_venv/bin/python" -m pip uninstall --yes pip
+          python -m cyclonedx_py environment "$package_venv" \
+            --pyproject pyproject.toml \
+            --mc-type library \
+            --output-reproducible \
+            --output-format JSON \
+            --output-file "$distribution_dir/sbom.json"
+          python -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' \
+            "$distribution_dir/sbom.json"
+          (cd "$distribution_dir" && sha256sum -- *.whl *.tar.gz sbom.json >SHA256SUMS)
       - name: Check whitespace errors
         shell: bash
         run: |

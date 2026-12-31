@@ -1,4 +1,6 @@
+build==1.6.1
 coverage==7.18.1
+cyclonedx-bom==9.0.2
 jsonschema==4.26.0
 pip-audit==2.10.1
 pytest==9.2.0

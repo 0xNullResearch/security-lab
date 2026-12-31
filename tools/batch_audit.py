@@ -24,6 +24,7 @@ if __package__:
         save_baseline,
     )
     from .http_headers_audit import SEVERITY_ORDER, AuditError, AuditResult, audit
+    from .policy import Policy, PolicyError, apply_policy, load_policy
     from .sarif_report import SarifError, save_sarif
     from .summary_report import SummaryError, render_batch_summary, save_summary
 else:
@@ -37,6 +38,7 @@ else:
         save_baseline,
     )
     from http_headers_audit import SEVERITY_ORDER, AuditError, AuditResult, audit
+    from policy import Policy, PolicyError, apply_policy, load_policy
     from sarif_report import SarifError, save_sarif
     from summary_report import SummaryError, render_batch_summary, save_summary
 
@@ -212,6 +214,7 @@ def run_target(
     baseline_max_age: int,
     sarif_directory: Path | None,
     source_root: Path,
+    policy: Policy | None,
 ) -> TargetReport:
     """Run one isolated target and retain a sanitized operational error on failure."""
     report = TargetReport(spec)
@@ -226,6 +229,8 @@ def run_target(
             else None
         )
         report.result = audit(spec.url, timeout=spec.timeout, allow_private=allow_private)
+        if policy is not None:
+            report.result = apply_policy(report.result, policy)
         report.comparison = (
             compare_findings(baseline, report.result.findings) if baseline is not None else None
         )
@@ -288,6 +293,12 @@ def render_text(payload: dict[str, object]) -> str:
             f"[DONE] {target['name']}: HTTP {target['status_code']}, "
             f"{len(target['findings'])} findings, final URL {target['final_url']}"
         )
+        policy = target.get("policy")
+        if policy is not None:
+            lines.append(
+                f"  Policy: {policy['suppressed']} suppressed, "
+                f"{policy['severity_overrides']} severity overrides"
+            )
         baseline = target.get("baseline")
         if baseline is not None:
             lines.append(
@@ -318,6 +329,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Existing directory for one independently named SARIF report per target",
     )
     parser.add_argument("--summary", type=Path, help="Atomically write aggregate Markdown")
+    parser.add_argument("--policy", help="Load a schema-v1 expiring rule policy")
     parser.add_argument("--source-root", type=Path, default=Path.cwd())
     parser.add_argument("--fail-on", choices=("never", "high", "medium", "low"), default="never")
     parser.add_argument(
@@ -349,6 +361,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         specs = load_targets(args.targets_file)
+        policy = load_policy(args.policy) if args.policy else None
+        configured_urls = {spec.url for spec in specs}
+        if policy is not None:
+            unknown_targets = sorted(set(policy.targets) - configured_urls)
+            if unknown_targets:
+                raise PolicyError(
+                    "Policy overrides do not match configured target URLs: "
+                    + ", ".join(unknown_targets)
+                )
         if args.fail_on_new != "never" and any(spec.baseline is None for spec in specs):
             raise BatchError("--fail-on-new requires a baseline for every target")
         if args.sarif_directory is not None and (
@@ -364,6 +385,7 @@ def main(argv: list[str] | None = None) -> int:
                         baseline_max_age=args.baseline_max_age,
                         sarif_directory=args.sarif_directory,
                         source_root=args.source_root,
+                        policy=policy,
                     ),
                     specs,
                 )
@@ -371,7 +393,7 @@ def main(argv: list[str] | None = None) -> int:
         payload = build_payload(reports)
         if args.summary:
             save_summary(args.summary, render_batch_summary(payload))
-    except (BatchError, SummaryError) as exc:
+    except (BatchError, PolicyError, SummaryError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

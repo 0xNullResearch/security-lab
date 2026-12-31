@@ -42,7 +42,7 @@
       "rule": "technology_disclosure",
       "severity": "info",
       "title": "Server is exposed",
-      "evidence": "Server: 0xNullLocalDemo/1.0 ",
+      "evidence": "Server: 0xNullLocalDemo/1.0",
       "remediation": "Remove unnecessary product and version details where practical"
     }
   ]

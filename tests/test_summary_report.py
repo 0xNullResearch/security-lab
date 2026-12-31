@@ -64,6 +64,36 @@ def test_empty_summary_is_explicit() -> None:
     assert "No findings from this baseline." in render_summary(result)
 
 
+def test_policy_effects_are_visible_in_single_and_batch_summaries() -> None:
+    result = make_result()
+    result.policy = {"suppressed": 2, "severity_overrides": 1}
+
+    assert "`2` suppressed, `1` severity overrides" in render_summary(result)
+
+    payload = {
+        "summary": {
+            "total": 1,
+            "completed": 1,
+            "failed": 0,
+            "findings": 1,
+            "new": 0,
+            "resolved": 0,
+        },
+        "targets": [
+            {
+                "name": "policy-demo",
+                "target": result.target,
+                "status": "completed",
+                "final_url": result.final_url,
+                "status_code": result.status_code,
+                "findings": [],
+                "policy": result.policy,
+            }
+        ],
+    }
+    assert "`2` suppressed, `1` severity overrides" in render_batch_summary(payload)
+
+
 def test_summary_rejects_symlink_and_missing_directory(tmp_path) -> None:
     target = tmp_path / "target.md"
     target.write_text("previous", encoding="utf-8")
