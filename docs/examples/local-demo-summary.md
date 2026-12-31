@@ -14,4 +14,4 @@
 | current | low | `permissions_policy` | Missing Permissions-Policy | The Permissions-Policy header is absent | Disable unused browser capabilities with an explicit Permissions-Policy |
 | current | low | `referrer_policy` | Missing Referrer-Policy | The Referrer-Policy header is absent | Set an explicit policy such as strict-origin-when-cross-origin |
 | current | low | `x_content_type_options` | Missing X-Content-Type-Options | The X-Content-Type-Options header is absent | Set X-Content-Type-Options: nosniff |
-| current | info | `technology_disclosure` | Server is exposed | Server: 0xNullLocalDemo/1.0  | Remove unnecessary product and version details where practical |
+| current | info | `technology_disclosure` | Server is exposed | Server: 0xNullLocalDemo/1.0 | Remove unnecessary product and version details where practical |

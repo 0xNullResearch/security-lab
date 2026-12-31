@@ -33,7 +33,7 @@ Status: 200
   Fix: Set X-Content-Type-Options: nosniff
 
 [INFO] Server is exposed
-  Evidence: Server: 0xNullLocalDemo/1.0 
+  Evidence: Server: 0xNullLocalDemo/1.0
   Fix: Remove unnecessary product and version details where practical
 
 Scope: passive response-header review only; no vulnerability is proven or excluded.
@@ -44,7 +44,7 @@ Final URL: http://127.0.0.1:8000/secure
 Status: 200
 
 [INFO] Server is exposed
-  Evidence: Server: 0xNullLocalDemo/1.0 
+  Evidence: Server: 0xNullLocalDemo/1.0
   Fix: Remove unnecessary product and version details where practical
 
 Scope: passive response-header review only; no vulnerability is proven or excluded.

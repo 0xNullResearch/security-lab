@@ -120,7 +120,7 @@
                 "text": "Server is exposed"
               },
               "fullDescription": {
-                "text": "Server: 0xNullLocalDemo/1.0 "
+                "text": "Server: 0xNullLocalDemo/1.0"
               },
               "helpUri": "https://github.com/0xNullResearch/security-lab/blob/main/docs/rules.md",
               "help": {
@@ -335,7 +335,7 @@
           "ruleIndex": 4,
           "level": "note",
           "message": {
-            "text": "Server is exposed. Evidence: Server: 0xNullLocalDemo/1.0 . Remediation: Remove unnecessary product and version details where practical"
+            "text": "Server is exposed. Evidence: Server: 0xNullLocalDemo/1.0. Remediation: Remove unnecessary product and version details where practical"
           },
           "locations": [
             {
