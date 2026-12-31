@@ -15,6 +15,22 @@ ONE_YEAR_SECONDS = 31_536_000
 CSP_NONCE_OR_HASH = re.compile(r"'(?:nonce|sha256|sha384|sha512)-[A-Za-z0-9+/_-]+={0,2}'\Z")
 
 
+def _stringify_header(value: object) -> str:
+    try:
+        return str(value)
+    except UnicodeError:
+        return "<invalid header value>"
+
+
+def _header_values(headers: object, name: str) -> list[str]:
+    return [_stringify_header(value) for value in headers.get_all(name) or []]
+
+
+def _header_value(headers: object, name: str, default: str | None = None) -> str | None:
+    value = headers.get(name)
+    return default if value is None else _stringify_header(value)
+
+
 def _missing_header(name: str, severity: Severity, remediation: str) -> Finding:
     return Finding(
         rule=name.lower().replace("-", "_"),
@@ -40,7 +56,7 @@ def _csp_directives(value: str) -> dict[str, list[str]]:
 
 def _evaluate_csp(headers: object) -> tuple[list[Finding], bool]:
     findings: list[Finding] = []
-    header_values = headers.get_all("Content-Security-Policy") or []
+    header_values = _header_values(headers, "Content-Security-Policy")
     policies = [
         policy.strip() for value in header_values for policy in value.split(",") if policy.strip()
     ]
@@ -117,7 +133,7 @@ def _evaluate_csp(headers: object) -> tuple[list[Finding], bool]:
 def _evaluate_hsts(url_scheme: str, headers: object) -> list[Finding]:
     if url_scheme != "https":
         return []
-    value = headers.get("Strict-Transport-Security")
+    value = _header_value(headers, "Strict-Transport-Security")
     if not value:
         return [
             _missing_header(
@@ -172,7 +188,7 @@ def _evaluate_hsts(url_scheme: str, headers: object) -> list[Finding]:
 
 def _evaluate_cookies(url_scheme: str, headers: object) -> list[Finding]:
     findings: list[Finding] = []
-    for index, cookie_header in enumerate(headers.get_all("Set-Cookie") or [], start=1):
+    for index, cookie_header in enumerate(_header_values(headers, "Set-Cookie"), start=1):
         cookie = SimpleCookie()
         try:
             cookie.load(cookie_header)
@@ -270,7 +286,7 @@ def evaluate_headers(url: str, status_code: int, headers: object) -> list[Findin
     findings.extend(_evaluate_hsts(parsed.scheme, headers))
     findings.extend(_evaluate_cookies(parsed.scheme, headers))
 
-    content_type_options = headers.get("X-Content-Type-Options")
+    content_type_options = _header_value(headers, "X-Content-Type-Options")
     if not content_type_options:
         findings.append(
             _missing_header(
@@ -290,7 +306,7 @@ def evaluate_headers(url: str, status_code: int, headers: object) -> list[Findin
             )
         )
 
-    x_frame_options = headers.get("X-Frame-Options")
+    x_frame_options = _header_value(headers, "X-Frame-Options")
     if x_frame_options and x_frame_options.strip().upper() not in {"DENY", "SAMEORIGIN"}:
         findings.append(
             _finding(
@@ -330,9 +346,11 @@ def evaluate_headers(url: str, status_code: int, headers: object) -> list[Findin
         )
 
     allowed_origins = [
-        value.strip() for value in headers.get_all("Access-Control-Allow-Origin") or []
+        value.strip() for value in _header_values(headers, "Access-Control-Allow-Origin")
     ]
-    credentials = headers.get("Access-Control-Allow-Credentials", "").strip().lower()
+    credentials = (
+        (_header_value(headers, "Access-Control-Allow-Credentials", "") or "").strip().lower()
+    )
     if "*" in allowed_origins and credentials == "true":
         findings.append(
             _finding(
@@ -345,7 +363,7 @@ def evaluate_headers(url: str, status_code: int, headers: object) -> list[Findin
         )
 
     for header_name in ("Server", "X-Powered-By"):
-        value = headers.get(header_name)
+        value = _header_value(headers, header_name)
         if value:
             findings.append(
                 _finding(

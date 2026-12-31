@@ -1,0 +1,48 @@
+name: HTTP header regression audit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  batch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Audit configured targets and publish reports
+        id: audit
+        continue-on-error: true
+        uses: 0xNullResearch/security-lab@v1.4.0
+        with:
+          targets: examples/targets.json
+          policy: examples/policy.json
+          jobs: 4
+          fail-on: never
+          upload: false
+          summary: true
+          upload-artifacts: true
+          artifact-name: http-header-regression-reports
+
+      - name: Review target completion and enforce thresholds separately
+        shell: bash
+        env:
+          EXIT_CODE: ${{ steps.audit.outputs.exit_code }}
+          COMPLETED: ${{ steps.audit.outputs.completed_count }}
+          FAILED: ${{ steps.audit.outputs.failed_count }}
+          NEW_FINDINGS: ${{ steps.audit.outputs.new_findings_count }}
+        run: |
+          set -euo pipefail
+          echo "Completed=$COMPLETED Failed=$FAILED New=$NEW_FINDINGS Exit=$EXIT_CODE"
+          case "$EXIT_CODE" in
+            0|1|2) exit "$EXIT_CODE" ;;
+            *) exit 2 ;;
+          esac

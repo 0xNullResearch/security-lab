@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 if __package__:
     from .findings_baseline import (
@@ -26,8 +26,10 @@ if __package__:
         save_baseline,
     )
     from .header_checks import evaluate_headers
+    from .policy import PolicyError, apply_policy, load_policy
     from .sarif_report import TOOL_VERSION, SarifError, save_sarif
     from .summary_report import SummaryError, render_summary, save_summary
+    from .validated_transport import ValidatedHTTPHandler, ValidatedHTTPSHandler
 else:
     from findings_baseline import (
         DEFAULT_BASELINE_MAX_AGE_DAYS,
@@ -40,8 +42,10 @@ else:
         save_baseline,
     )
     from header_checks import evaluate_headers
+    from policy import PolicyError, apply_policy, load_policy
     from sarif_report import TOOL_VERSION, SarifError, save_sarif
     from summary_report import SummaryError, render_summary, save_summary
+    from validated_transport import ValidatedHTTPHandler, ValidatedHTTPSHandler
 
 SEVERITY_ORDER: dict[str, int] = {"never": 99, "high": 3, "medium": 2, "low": 1, "info": 0}
 MAX_BODY_BYTES = 1024
@@ -59,14 +63,18 @@ class AuditResult:
     final_url: str
     status_code: int
     findings: list[Finding]
+    policy: dict[str, int] | None = None
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        payload: dict[str, object] = {
             "target": self.target,
             "final_url": self.final_url,
             "status_code": self.status_code,
             "findings": [asdict(finding) for finding in self.findings],
         }
+        if self.policy is not None:
+            payload["policy"] = self.policy
+        return payload
 
 
 def validate_url(url: str, *, allow_private: bool = False) -> str:
@@ -127,7 +135,12 @@ def audit(url: str, *, timeout: float = 10.0, allow_private: bool = False) -> Au
         raise AuditError("Timeout must be greater than 0 and no more than 60 seconds")
 
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.8"})
-    opener = build_opener(SafeRedirectHandler(allow_private=allow_private))
+    opener = build_opener(
+        ProxyHandler({}),
+        SafeRedirectHandler(allow_private=allow_private),
+        ValidatedHTTPHandler(allow_private=allow_private),
+        ValidatedHTTPSHandler(allow_private=allow_private),
+    )
     try:
         with opener.open(request, timeout=timeout) as response:
             response.read(MAX_BODY_BYTES)
@@ -154,6 +167,12 @@ def render_text(result: AuditResult) -> str:
         f"Final URL: {result.final_url}",
         f"Status: {result.status_code}",
     ]
+    if result.policy is not None:
+        lines.append(
+            "Policy: "
+            f"{result.policy['suppressed']} suppressed, "
+            f"{result.policy['severity_overrides']} severity overrides"
+        )
     if not result.findings:
         lines.append("No findings from this baseline. This is not a full security assessment.")
     for finding in result.findings:
@@ -211,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Allow private/loopback addresses in your own lab",
     )
     parser.add_argument("--fail-on", choices=("never", "high", "medium", "low"), default="never")
+    parser.add_argument("--policy", help="Load a schema-v1 expiring rule policy")
     parser.add_argument("--baseline", help="Load a schema v1 baseline and include a finding diff")
     parser.add_argument("--save-baseline", help="Atomically save the current result as a baseline")
     parser.add_argument(
@@ -253,7 +273,10 @@ def main(argv: list[str] | None = None) -> int:
             if args.baseline
             else None
         )
+        policy = load_policy(args.policy) if args.policy else None
         result = audit(args.url, timeout=args.timeout, allow_private=args.allow_private)
+        if policy is not None:
+            result = apply_policy(result, policy)
         comparison = compare_findings(baseline, result.findings) if baseline else None
         if args.sarif:
             save_sarif(
@@ -266,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
             save_summary(args.summary, render_summary(result, comparison))
         if args.save_baseline:
             save_baseline(args.save_baseline, result)
-    except (AuditError, BaselineError, SarifError, SummaryError) as exc:
+    except (AuditError, BaselineError, PolicyError, SarifError, SummaryError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
