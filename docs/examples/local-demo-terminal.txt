@@ -1,0 +1,86 @@
+$ 0xnull-headers-policy validate examples/policy.json --targets examples/targets.json
+Policy valid: 2 rule overrides, 1 exact target overrides
+
+$ 0xnull-headers-policy explain content_security_policy
+Rule: content_security_policy
+Default severity: medium
+Summary: Content-Security-Policy is absent
+Remediation: Define a restrictive CSP; start in report-only mode and remove unsafe sources
+
+$ 0xnull-headers http://127.0.0.1:8000/insecure --allow-private
+Target: http://127.0.0.1:8000/insecure
+Final URL: http://127.0.0.1:8000/insecure
+Status: 200
+
+[MEDIUM] Missing Content-Security-Policy
+  Evidence: The Content-Security-Policy header is absent
+  Fix: Define a restrictive CSP; start in report-only mode and remove unsafe sources
+
+[LOW] No explicit clickjacking protection
+  Evidence: Neither CSP frame-ancestors nor X-Frame-Options is present
+  Fix: Add frame-ancestors or X-Frame-Options if the page must not be framed
+
+[LOW] Missing Permissions-Policy
+  Evidence: The Permissions-Policy header is absent
+  Fix: Disable unused browser capabilities with an explicit Permissions-Policy
+
+[LOW] Missing Referrer-Policy
+  Evidence: The Referrer-Policy header is absent
+  Fix: Set an explicit policy such as strict-origin-when-cross-origin
+
+[LOW] Missing X-Content-Type-Options
+  Evidence: The X-Content-Type-Options header is absent
+  Fix: Set X-Content-Type-Options: nosniff
+
+[INFO] Server is exposed
+  Evidence: Server: 0xNullLocalDemo/1.0 
+  Fix: Remove unnecessary product and version details where practical
+
+Scope: passive response-header review only; no vulnerability is proven or excluded.
+
+$ 0xnull-headers http://127.0.0.1:8000/secure --allow-private
+Target: http://127.0.0.1:8000/secure
+Final URL: http://127.0.0.1:8000/secure
+Status: 200
+
+[INFO] Server is exposed
+  Evidence: Server: 0xNullLocalDemo/1.0 
+  Fix: Remove unnecessary product and version details where practical
+
+Scope: passive response-header review only; no vulnerability is proven or excluded.
+
+$ 0xnull-headers http://127.0.0.1:8000/insecure --policy examples/policy.json --allow-private
+Target: http://127.0.0.1:8000/insecure
+Final URL: http://127.0.0.1:8000/insecure
+Status: 200
+Policy: 1 suppressed, 1 severity overrides
+
+[HIGH] Missing Content-Security-Policy
+  Evidence: The Content-Security-Policy header is absent
+  Fix: Define a restrictive CSP; start in report-only mode and remove unsafe sources
+
+[LOW] No explicit clickjacking protection
+  Evidence: Neither CSP frame-ancestors nor X-Frame-Options is present
+  Fix: Add frame-ancestors or X-Frame-Options if the page must not be framed
+
+[LOW] Missing Permissions-Policy
+  Evidence: The Permissions-Policy header is absent
+  Fix: Disable unused browser capabilities with an explicit Permissions-Policy
+
+[LOW] Missing Referrer-Policy
+  Evidence: The Referrer-Policy header is absent
+  Fix: Set an explicit policy such as strict-origin-when-cross-origin
+
+[LOW] Missing X-Content-Type-Options
+  Evidence: The X-Content-Type-Options header is absent
+  Fix: Set X-Content-Type-Options: nosniff
+
+Scope: passive response-header review only; no vulnerability is proven or excluded.
+
+$ 0xnull-headers-batch examples/targets.json --policy examples/policy.json --allow-private --jobs 2
+Batch summary: 2/2 completed, 0 operational errors, 5 findings, 0 new, 0 resolved
+[DONE] local-insecure: HTTP 200, 5 findings, final URL http://127.0.0.1:8000/insecure
+  Policy: 1 suppressed, 1 severity overrides
+[DONE] local-secure: HTTP 200, 0 findings, final URL http://127.0.0.1:8000/secure
+  Policy: 1 suppressed, 0 severity overrides
+Scope: passive response-header review only; no vulnerability is proven or excluded.

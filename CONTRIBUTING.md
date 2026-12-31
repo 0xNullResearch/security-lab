@@ -17,9 +17,12 @@ Keep modules small and dependency-free unless a dependency materially improves c
 python3 -m compileall -q tools tests
 python3 -m ruff format --check .
 python3 -m ruff check .
+zizmor .github/workflows action.yml
 python3 -m coverage run -m pytest
 python3 -m coverage report
 python3 -m pip_audit --requirement requirements-dev.txt
+python3 -m build --no-isolation
+python3 tools/policy_cli.py validate examples/policy.json --targets examples/targets.json
 git diff --check
 ```
 

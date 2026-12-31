@@ -43,6 +43,15 @@ The audit performs deterministic, passive checks against response headers. It do
 
 A low-severity finding is not automatically a vulnerability. For example, a public embeddable page may intentionally omit framing restrictions, and a cookie may intentionally require JavaScript access. Record and review such decisions rather than blindly changing application behavior.
 
+Discover identifiers and remediation offline:
+
+```bash
+0xnull-headers-policy list-rules
+0xnull-headers-policy explain content_security_policy
+```
+
+A schema-v1 policy can temporarily suppress a rule or override its severity globally or for one exact target. Every override requires a rationale and future expiration date. Policies apply before baselines and failure thresholds; see [Expiring audit policies](policies.md).
+
 ## Multiple policies and headers
 
 Every CSP header is parsed, including comma-separated policy lists. Duplicate directives preserve their first occurrence. `script-src-elem` and `script-src-attr` use their own values before falling back to `script-src` and then `default-src`; `unsafe-eval` uses the `script-src`/`default-src` fallback. Defense-in-depth checks for `base-uri`, `object-src`, and `frame-ancestors` consider the complete policy set. Multiple `Set-Cookie` headers are evaluated independently. HSTS parsing accepts quoted numeric values and permitted whitespace around `=`, then applies bounded ASCII-digit validation. Response bodies are capped and never included in findings or reports.
